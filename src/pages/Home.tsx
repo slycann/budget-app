@@ -18,6 +18,6 @@ export default function Home({ userId, email }: { userId: string; email: string 
     case 'none':
       return <Onboarding email={email} onCreated={() => void reload()} />;
     case 'ready':
-      return <Dashboard household={state.household} members={state.members} />;
+      return <Dashboard household={state.household} members={state.members} userId={userId} />;
   }
 }

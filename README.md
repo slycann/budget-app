@@ -21,6 +21,10 @@ A shared monthly budget that updates in real time for everyone in the household.
 
 > Supabase's built-in email sender only sends a few sign-in emails per hour. That's fine for a household; set up custom SMTP in the Supabase dashboard if you hit the limit.
 
+## Sharing a budget
+
+The person who created the budget (the owner) taps **👥** on the dashboard, then **Create invite link**, and sends that link to the other person. Each link works once and expires after 7 days. The new person signs in from the link, picks the name others will see, and joins. From then on, purchases anyone adds show up for everyone within a second or so, along with a short notification.
+
 ## Environments and releasing
 
 | Environment | Branch | URL | Database |

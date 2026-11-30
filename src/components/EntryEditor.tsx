@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { centsToInput, parseMoney } from '../lib/money';
 import { inPeriod } from '../lib/totals';
 import type { BudgetPeriod, Entry, EntryPatch } from '../lib/types';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from '../lib/ui';
+import { Sheet } from './Sheet';
 
 interface Props {
   entry: Entry;
@@ -12,7 +13,6 @@ interface Props {
   onClose: () => void;
 }
 
-/** Bottom sheet on phones, centered dialog on wider screens. */
 export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props) {
   const [amount, setAmount] = useState(centsToInput(entry.amount_cents));
   const [refund, setRefund] = useState(entry.amount_cents < 0);
@@ -21,14 +21,6 @@ export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -62,25 +54,14 @@ export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props)
   }
 
   return (
-    <div
-      className="fixed inset-0 z-10 flex items-end justify-center bg-stone-900/30 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
+    <Sheet title="Edit purchase" onClose={onClose}>
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="entry-editor-title"
-        className="flex w-full max-w-md flex-col gap-4 rounded-t-3xl bg-white p-5 pb-8 shadow-xl sm:rounded-3xl sm:pb-5"
-        onClick={(e) => e.stopPropagation()}
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
-        <h2 id="entry-editor-title" className="text-lg font-semibold">
-          Edit purchase
-        </h2>
-
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-stone-700">Amount</span>
           <div className="relative">
@@ -129,6 +110,6 @@ export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props)
           </button>
         </div>
       </form>
-    </div>
+    </Sheet>
   );
 }

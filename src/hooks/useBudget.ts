@@ -1,17 +1,32 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { removeById, sortEntries, upsertById } from '../lib/entryList';
 import { supabase, toError } from '../lib/supabase';
 import type { BudgetPeriod, Entry, EntryPatch, NewEntry } from '../lib/types';
+
+interface Options {
+  /** The signed-in user, so their own inserts don't count as "someone else added…". */
+  userId: string;
+  /** Called when another member adds an entry. */
+  onOthersAdd?: (entry: Entry) => void;
+}
 
 /**
  * The current budget period and its entries, kept live with Supabase Realtime.
  * Changes made on this device are applied as soon as the database confirms them; changes from
  * other members arrive as realtime events. Both go through upsertById, so echoes never duplicate.
  */
-export function useBudget(householdId: string) {
+export function useBudget(householdId: string, { userId, onOthersAdd }: Options) {
   const [period, setPeriod] = useState<BudgetPeriod | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState<string | null>(null);
+
+  // Kept in refs so changing them never tears down the realtime subscription.
+  const userIdRef = useRef(userId);
+  const onOthersAddRef = useRef(onOthersAdd);
+  useEffect(() => {
+    userIdRef.current = userId;
+    onOthersAddRef.current = onOthersAdd;
+  });
 
   const load = useCallback(async () => {
     // Creates this month's period on the first visit of a new month.
@@ -50,8 +65,14 @@ export function useBudget(householdId: string) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'entries', filter: `household_id=eq.${householdId}` },
         (payload) => {
-          if (payload.eventType === 'DELETE') setEntries((list) => removeById(list, payload.old.id));
-          else setEntries((list) => upsertById(list, payload.new));
+          if (payload.eventType === 'DELETE') {
+            setEntries((list) => removeById(list, payload.old.id));
+            return;
+          }
+          setEntries((list) => upsertById(list, payload.new));
+          if (payload.eventType === 'INSERT' && payload.new.created_by !== userIdRef.current) {
+            onOthersAddRef.current?.(payload.new);
+          }
         },
       )
       // Supabase can't filter delete events by household, and they carry only the row id.

@@ -18,13 +18,16 @@ interface Props {
  */
 export function PlannedList({ overdue, upcoming, names, onMarkSpent, onSelect }: Props) {
   if (!overdue.length && !upcoming.length) return null;
-  const upcomingTotal = upcoming.reduce((sum, e) => sum + e.amount_cents, 0);
+  const total = (list: Entry[]) => list.reduce((sum, e) => sum + e.amount_cents, 0);
 
   return (
     <section className="flex flex-col gap-4" aria-label="Planned costs">
       {overdue.length > 0 && (
         <div>
-          <h2 className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-amber-700">Did these happen?</h2>
+          <h2 className="mb-1.5 flex justify-between px-1 text-xs font-semibold uppercase tracking-wide text-amber-700">
+            <span>Did these happen?</span>
+            <span className="tabular-nums">{formatMoney(total(overdue))}</span>
+          </h2>
           <Rows entries={overdue} names={names} onMarkSpent={onMarkSpent} onSelect={onSelect} overdue />
         </div>
       )}
@@ -32,7 +35,7 @@ export function PlannedList({ overdue, upcoming, names, onMarkSpent, onSelect }:
         <div>
           <h2 className="mb-1.5 flex justify-between px-1 text-xs font-semibold uppercase tracking-wide text-stone-500">
             <span>Planned</span>
-            <span className="tabular-nums">{formatMoney(upcomingTotal)}</span>
+            <span className="tabular-nums">{formatMoney(total(upcoming))}</span>
           </h2>
           <Rows entries={upcoming} names={names} onMarkSpent={onMarkSpent} onSelect={onSelect} />
         </div>

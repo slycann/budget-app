@@ -21,8 +21,13 @@ describe('signInRedirect', () => {
   });
 
   it('carries an invite token as a query parameter', () => {
-    expect(signInRedirect(origin, '/budget-app/dev/', 'abc123')).toBe(
+    expect(signInRedirect(origin, '/budget-app/dev/', { invite: 'abc123' })).toBe(
       'https://slycann.github.io/budget-app/dev/?invite=abc123',
     );
+  });
+
+  it('asks for a new PIN after a "forgot PIN" link', () => {
+    expect(signInRedirect(origin, '/budget-app/', { resetPin: true })).toBe('https://slycann.github.io/budget-app/?reset-pin=1');
+    expect(signInRedirect(origin, '/', { invite: 'a b', resetPin: true })).toBe('https://slycann.github.io/?invite=a+b&reset-pin=1');
   });
 });

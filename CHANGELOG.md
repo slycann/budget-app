@@ -10,9 +10,12 @@ Run `npm run status` for a quick summary of where things stand.
 
 ## 0.2.0 — Unreleased (on dev)
 
-Sharing (Phase 2) and planned costs (Phase 3).
+Sharing (Phase 2), planned costs (Phase 3), and signing in with a PIN or Face ID.
 
 ### Added
+- Sign in with a 6-digit PIN instead of an emailed link. Each device remembers who has used it, so you tap your name and enter your PIN. On a new device you enter your email and PIN once.
+- Face ID (Touch ID on a Mac) to open the app, using a passkey. It's offered after you choose a PIN, and you can turn it on or off under 👥.
+- Change your PIN under 👥. If you forget it, "Forgot your PIN?" emails a link that leads straight to choosing a new one.
 - Planned costs: switch the add form to **Planned** for costs you know are coming, like dinner with friends in two weeks. They're listed soonest first, and once anything is planned the headline becomes **Available after planned costs**, with what's remaining underneath.
 - **Mark spent** turns a planned cost into a purchase with what it actually cost. If the amount changed, the purchase list shows the original estimate under it.
 - "Did these happen?" lists planned costs whose date has passed, including ones from earlier months, so none disappear unresolved.
@@ -27,6 +30,8 @@ Sharing (Phase 2) and planned costs (Phase 3).
 - Release workflow: merging a release into `main` tags the version and publishes a GitHub Release with these notes.
 
 ### Changed
+- The app asks for Face ID or your PIN each time it opens, and again after 5 minutes in the background. Everything you add is still recorded under whoever unlocked it.
+- Emailed links are only needed the first time you sign in (to confirm your email) and when you forget your PIN. People who are already signed in are asked to choose a PIN the next time they open the app.
 - Sign-in links always return to the app's home page, so they work even when the email opens in a different browser.
 - If you belong to more than one budget, the one you joined most recently is shown, so accepting an invite switches you to that budget.
 

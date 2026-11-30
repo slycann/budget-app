@@ -17,9 +17,20 @@ A shared monthly budget that updates in real time for everyone in the household.
    npm run dev
    ```
 
-   Open http://localhost:5173, enter your email, and click the link Supabase sends you.
+   Open http://localhost:5173, enter your email, tap **Email me a sign-in link**, open the link, and choose a PIN.
 
 > Supabase's built-in email sender only sends a few sign-in emails per hour. That's fine for a household; set up custom SMTP in the Supabase dashboard if you hit the limit.
+
+## Signing in
+
+Each person has their own account, and everything they add is recorded under their name.
+
+- **First time:** enter your email and tap **Email me a sign-in link**. Opening the link confirms your email, and then you choose a 6-digit PIN.
+- **After that:** the app asks for your PIN, or Face ID, each time it opens, and again after 5 minutes in the background. Each device remembers who has used it, so you tap your name and enter your PIN. On a new device, enter your email and PIN.
+- **Face ID** (Touch ID on a Mac) is offered right after you choose a PIN, and can be turned on or off under **👥**. It uses a passkey, which Supabase supports in beta, so the PIN always works as a fallback.
+- **Forgot your PIN?** The sign-in and lock screens can email a link that leads straight to choosing a new PIN. You can also change it under **👥**.
+
+PINs are 6 digits because Supabase requires passwords of at least 6 characters; behind the scenes the PIN is your account's password, so Supabase checks it and slows down repeated wrong guesses. The list of names on the sign-in screen is stored only on that device, so the sign-in page shows nothing to someone who just has the link.
 
 ## Sharing a budget
 
@@ -41,6 +52,8 @@ The person who created the budget (the owner) taps **👥** on the dashboard, th
 
 - Repository variables (**Settings → Secrets and variables → Actions → Variables**): `PROD_SUPABASE_URL`, `PROD_SUPABASE_PUBLISHABLE_KEY`, `DEV_SUPABASE_URL`, `DEV_SUPABASE_PUBLISHABLE_KEY`. These are variables, not secrets, because both values are public by design.
 - Supabase redirect list (**Authentication → URL Configuration**): `https://slycann.github.io/budget-app/**`, which covers both sites.
+- Supabase passkeys, for Face ID (**Authentication → Passkeys**): turned on, with relying party ID `slycann.github.io` and origin `https://slycann.github.io`, which covers both sites. Passkeys are tied to that domain, so Face ID doesn't work on `localhost`; use the PIN there.
+- Supabase password rules (**Authentication → Providers → Email**, or **Sign In / Providers**): minimum length 6 with no required character types, so a 6-digit PIN is accepted.
 
 ## Versions and releases
 
@@ -82,8 +95,9 @@ Every production release has a version number, `MAJOR.MINOR.PATCH`. Until the ap
 src/
   lib/          pure logic (money, dates, totals) + Supabase client and row types
   hooks/        useHousehold, useBudget (data + realtime subscription)
+  auth/         session, lock state and sign-in actions (PIN, Face ID, email link)
   components/   SummaryCard, QuickAdd, EntryList, EntryEditor, …
-  pages/        Login, Onboarding, Dashboard
+  pages/        SignIn, LockScreen, SetPin, Onboarding, Join, Dashboard
 supabase/
   migrations/   database schema, access rules (RLS) and RPC functions
 ```

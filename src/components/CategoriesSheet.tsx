@@ -164,7 +164,7 @@ function CategoryForm({
           value={icon}
           maxLength={8}
           onChange={(e) => setIcon(e.target.value)}
-          className={`${inputClass} w-16 shrink-0 text-center`}
+          className={`${inputClass.replace('w-full', 'w-16')} shrink-0 text-center`}
         />
         <input
           aria-label="Category name"
@@ -172,7 +172,7 @@ function CategoryForm({
           value={name}
           maxLength={40}
           onChange={(e) => setName(e.target.value)}
-          className={inputClass}
+          className={`${inputClass} min-w-0`}
         />
         {!category && (
           <button type="submit" disabled={busy} className={`${primaryButton} shrink-0`}>

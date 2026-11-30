@@ -92,7 +92,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd }: Props) {
   } else if (picked === null) {
     chipText = 'No category';
   } else {
-    chipText = note.trim() ? 'Pick a category' : 'Category';
+    chipText = 'Category';
   }
 
   return (

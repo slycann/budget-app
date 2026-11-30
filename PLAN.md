@@ -358,6 +358,7 @@ Each phase ends with something usable. The "Done when" line is the check that th
 3. **Permissions:** every member can edit or delete any entry and change the budget. Only the owner manages members and invites.
 4. **AI categorization:** yes, with Claude Haiku 5.5. Unmatched notes are sent to Anthropic's API.
 5. **Budgets per person:** one shared household budget. The data model allows more later, but the app shows no switcher.
+6. **Hosting and environments:** GitHub Pages, with production from `main` at `/budget-app/` and dev from `dev` at `/budget-app/dev/`. Production updates when a pull request from `dev` into `main` is merged. Dev and production share the production Supabase project for now, because the Free plan's two project slots are in use. See README → Environments and releasing.
 
 ## 11. Later ideas (not in v1)
 

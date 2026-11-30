@@ -1,11 +1,17 @@
-# Builds the app and publishes it to GitHub Pages on every push to main.
-# The Supabase URL and publishable key come from repository variables (Settings → Secrets and
-# variables → Actions → Variables). Both are public by design; RLS in the database protects data.
-name: Deploy to GitHub Pages
+# Publishes two sites to GitHub Pages from one pipeline:
+#   main → production   https://<user>.github.io/<repo>/
+#   dev  → dev          https://<user>.github.io/<repo>/dev/
+# GitHub Pages hosts one site per repo, so a push to either branch rebuilds both: production
+# always comes from main, dev always comes from dev.
+#
+# Supabase settings come from repository variables PROD_SUPABASE_URL / PROD_SUPABASE_PUBLISHABLE_KEY
+# and DEV_SUPABASE_URL / DEV_SUPABASE_PUBLISHABLE_KEY (Settings → Secrets and variables →
+# Actions → Variables). Publishable keys are public by design; row-level security protects data.
+name: Deploy
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -15,37 +21,80 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false # let a running deploy finish before the next one starts
 
 jobs:
   build:
+    name: Build ${{ matrix.site }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - site: production
+            branch: main
+          - site: dev
+            branch: dev
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.branch }}
       - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build
+
+      - name: Build with production settings
+        if: matrix.site == 'production'
         env:
+          VITE_SUPABASE_URL: ${{ vars.PROD_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PROD_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_APP_ENV: production
           BASE_PATH: /${{ github.event.repository.name }}/
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      # GitHub Pages has no URL rewrites; serving the app as the 404 page makes deep links
-      # such as /budget-app/join/<token> load the app, which then routes them.
-      - run: cp dist/index.html dist/404.html
-      - uses: actions/upload-pages-artifact@v4
+        run: |
+          test -n "$VITE_SUPABASE_URL" -a -n "$VITE_SUPABASE_PUBLISHABLE_KEY" \
+            || { echo "::error::Set the PROD_SUPABASE_* repository variables"; exit 1; }
+          npm run build
+
+      - name: Build with dev settings
+        if: matrix.site == 'dev'
+        env:
+          VITE_SUPABASE_URL: ${{ vars.DEV_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.DEV_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_APP_ENV: dev
+          BASE_PATH: /${{ github.event.repository.name }}/dev/
+        run: |
+          test -n "$VITE_SUPABASE_URL" -a -n "$VITE_SUPABASE_PUBLISHABLE_KEY" \
+            || { echo "::error::Set the DEV_SUPABASE_* repository variables"; exit 1; }
+          npm run build
+
+      - uses: actions/upload-artifact@v4
         with:
+          name: site-${{ matrix.site }}
           path: dist
+          retention-days: 1
 
   deploy:
+    name: Publish both sites
     needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-production
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-dev
+          path: site/dev
+      # site/404.html comes from the production build (public/404.html) and routes deep links
+      # for both sites.
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4

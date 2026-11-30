@@ -21,15 +21,27 @@ A shared monthly budget that updates in real time for everyone in the household.
 
 > Supabase's built-in email sender only sends a few sign-in emails per hour. That's fine for a household; set up custom SMTP in the Supabase dashboard if you hit the limit.
 
-## Deploying
+## Environments and releasing
 
-Every push to `main` builds the app and publishes it to GitHub Pages at
-https://slycann.github.io/budget-app/ (see [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
+| Environment | Branch | URL | Database |
+|---|---|---|---|
+| Local | any | http://localhost:5173 | from `.env.local` |
+| Dev | `dev` | https://slycann.github.io/budget-app/dev/ | production Supabase project (shared for now) |
+| Production | `main` | https://slycann.github.io/budget-app/ | production Supabase project |
 
-- The build reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the repository's
-  Actions **variables** (not secrets, since both are public by design).
-- The Pages URL must be in Supabase's redirect list (**Authentication → URL Configuration**):
-  `https://slycann.github.io/budget-app/**`.
+**How a change reaches production:**
+
+1. Commit to `dev` (or merge a feature branch into it) and push. The [Deploy workflow](.github/workflows/deploy.yml) publishes the dev site within a couple of minutes. It shows a yellow "Dev site" strip at the top.
+2. Test it at `/budget-app/dev/`.
+3. Open a pull request from `dev` into `main`. The [CI workflow](.github/workflows/ci.yml) lints, tests and builds it.
+4. Merge the pull request. Production updates automatically.
+
+**Shared database:** dev and production currently use the same Supabase project (the Free plan's two projects are both in use). The app code is tested on dev, but **database changes reach production as soon as they're applied**, so keep migrations backward-compatible: add columns or tables, don't rename or drop ones the live app uses. To test on dev without touching your real budget, sign in there with a second email address. With Gmail, `you+dev@gmail.com` works and goes to the same inbox. When you get a separate dev database, point the `DEV_SUPABASE_*` variables at it; nothing else changes.
+
+**Settings the pipeline needs:**
+
+- Repository variables (**Settings → Secrets and variables → Actions → Variables**): `PROD_SUPABASE_URL`, `PROD_SUPABASE_PUBLISHABLE_KEY`, `DEV_SUPABASE_URL`, `DEV_SUPABASE_PUBLISHABLE_KEY`. These are variables, not secrets, because both values are public by design.
+- Supabase redirect list (**Authentication → URL Configuration**): `https://slycann.github.io/budget-app/**`, which covers both sites.
 
 ## Scripts
 

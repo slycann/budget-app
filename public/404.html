@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Budget</title>
+    <script>
+      // GitHub Pages can't rewrite URLs, so deep links (like invite links) land on this page.
+      // Send them to the right app (production at /<repo>/, dev at /<repo>/dev/) with the
+      // original path in ?p=, which the app puts back before it renders (see src/main.tsx).
+      (function () {
+        var parts = location.pathname.split('/'); // ['', '<repo>', 'dev'?, ...]
+        var base = '/' + parts[1] + '/' + (parts[2] === 'dev' ? 'dev/' : '');
+        var rest = location.pathname.slice(base.length) + location.search + location.hash;
+        location.replace(base + '?p=' + encodeURIComponent(rest));
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

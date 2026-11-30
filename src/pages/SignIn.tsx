@@ -191,12 +191,13 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      {faceIdAvailable && <FaceIdButton onClick={() => void faceId()} disabled={busy} />}
+      {/* No Face ID button here: on a device without a saved passkey, iPhones answer with a QR code
+          for another device, which can't help. Face ID is offered after choosing a PIN instead. */}
       {errorLine}
       <div className={cls(card, 'flex flex-col gap-2 p-4')}>
         <p className="text-sm text-stone-600">
-          <span className="font-medium text-stone-800">First time here, or forgot your PIN?</span> Enter your email above and
-          we'll send you a link. After opening it, you'll choose a PIN.
+          <span className="font-medium text-stone-800">No PIN yet, or forgot it?</span> Enter your email above and we'll send
+          you a link. Open it on this device, then choose a PIN (and turn on Face ID if you like).
         </p>
         <button
           type="button"

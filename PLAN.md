@@ -9,7 +9,7 @@ A web app a household (or any group) shares to track one budget per period (usua
 | Topic | Decision |
 |---|---|
 | Frontend | React + TypeScript + Vite, Tailwind CSS, installable on phones as a PWA |
-| Backend | **Supabase**: Postgres database, magic-link login, realtime updates, and Edge Functions |
+| Backend | **Supabase**: Postgres database, PIN + Face ID (passkey) sign-in, realtime updates, and Edge Functions |
 | Hosting | Vercel or Netlify for the frontend (free tier), Supabase free tier for the backend |
 | Money | Stored as **integer cents**, never floats. One currency (USD) |
 | Real-time | Supabase Realtime pushes row changes over a websocket. Each client recomputes the totals from its local list of entries |
@@ -52,7 +52,7 @@ Example: budget $2,000, spent $1,157.60, holds $230 → remaining **$842.40**, a
    │   supabase-js: login, reads/writes, realtime websocket
    ▼
  Supabase
-   ├─ Auth ............ magic-link email login
+   ├─ Auth ............ PIN (password) + passkeys; email link to start
    ├─ Postgres ........ tables + RLS policies + a few RPC functions
    ├─ Realtime ........ broadcasts inserts/updates/deletes to household members
    └─ Edge Function ... "categorize"  ──►  Claude API (AI fallback only)
@@ -254,7 +254,7 @@ Notes on the AI step:
 The bar shows spent (solid), held (shaded) and available (empty). Values below zero turn red. The letters on the right are who added each entry.
 
 Other screens:
-- **Login** (magic link) → **Onboarding** (name the household, set the monthly budget) or **Join** (`/join/<token>`)
+- **Sign in** (name + PIN or Face ID; email link the first time) → **Onboarding** (name the household, set the monthly budget) or **Join** (`/join/<token>`)
 - **Entry editor**: amount, note, date, category, spent/planned, refund toggle, delete with undo
 - **Categories**: totals per category for the period, split into spent and held
 - **History**: switch between past periods
@@ -292,6 +292,8 @@ Keep `money`, `periods`, `totals` and `categorize` as pure functions with unit t
 ## 8. Build phases
 
 Each phase ends with something usable. The "Done when" line is the check that the phase works.
+
+**Versions:** each release to production gets the next minor version (0.2.0, 0.3.0, …), however many phases it includes. Work collects on `dev` until you decide to release. Fixes between feature releases get patch versions (0.2.1). After the Phase 6 polish, 1.0.0. Phase 1 shipped as 0.1.0; Phases 2–5 and PIN / Face ID sign-in are on dev for 0.2.0. The live status is in [CHANGELOG.md](CHANGELOG.md), and README → "Versions and releases" explains how a release works.
 
 **Phase 0: Setup**
 - Vite + React + TS + Tailwind, git repo, Supabase project and CLI (`supabase init`), env vars for the project URL and publishable/anon key
@@ -359,6 +361,7 @@ Each phase ends with something usable. The "Done when" line is the check that th
 4. **AI categorization:** yes, with Claude Haiku 5.5. Unmatched notes are sent to Anthropic's API.
 5. **Budgets per person:** one shared household budget. The data model allows more later, but the app shows no switcher.
 6. **Hosting and environments:** GitHub Pages, with production from `main` at `/budget-app/` and dev from `dev` at `/budget-app/dev/`. Production updates when a pull request from `dev` into `main` is merged. Dev and production share the production Supabase project for now, because the Free plan's two project slots are in use. See README → Environments and releasing.
+7. **Sign-in (changed 2026-11-30):** a 6-digit PIN per person instead of emailed links, with Face ID through passkeys. The PIN is the Supabase account password. Each device remembers who has used it, so you pick your name and enter your PIN; the app asks again each time it opens. Emailed links remain for the first sign-in and forgotten PINs. A PIN on its own, without picking a name, was ruled out: two people couldn't share a PIN, a guessed PIN would sign in as whoever owns it, and it would need custom server code to look up the owner.
 
 ## 11. Later ideas (not in v1)
 

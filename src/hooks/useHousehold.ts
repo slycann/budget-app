@@ -8,7 +8,12 @@ export type HouseholdState =
   | { status: 'none' }
   | { status: 'ready'; household: Household; members: Member[] };
 
-/** Loads the signed-in user's household and its members. 'none' means onboarding is needed. */
+/**
+ * Loads the signed-in user's household and its members, and keeps the member list live
+ * (someone joining shows up without a refresh). 'none' means onboarding is needed.
+ * If the user belongs to several households, the most recently joined one wins, so accepting
+ * an invite switches to the budget you were invited to.
+ */
 export function useHousehold(userId: string): [HouseholdState, () => Promise<void>] {
   const [state, setState] = useState<HouseholdState>({ status: 'loading' });
 
@@ -17,7 +22,7 @@ export function useHousehold(userId: string): [HouseholdState, () => Promise<voi
       .from('household_members')
       .select('household_id')
       .eq('user_id', userId)
-      .order('joined_at')
+      .order('joined_at', { ascending: false })
       .limit(1);
     if (mine.error) {
       setState({ status: 'error', message: mine.error.message });
@@ -46,6 +51,22 @@ export function useHousehold(userId: string): [HouseholdState, () => Promise<voi
     // oxlint-disable-next-line react/set-state-in-effect
     void load();
   }, [load]);
+
+  const householdId = state.status === 'ready' ? state.household.id : null;
+  useEffect(() => {
+    if (!householdId) return;
+    const channel = supabase
+      .channel(`members:${householdId}:${Math.random().toString(36).slice(2)}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'household_members', filter: `household_id=eq.${householdId}` },
+        () => void load(),
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [householdId, load]);
 
   return [state, load];
 }

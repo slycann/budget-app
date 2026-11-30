@@ -1,17 +1,17 @@
-// A strip across the top of the dev site and the local dev server, so it's always obvious
-// you're not on production. Production shows nothing.
-const env = import.meta.env.VITE_APP_ENV ?? (import.meta.env.DEV ? 'local' : 'production');
+import { appEnv, versionLabel } from '../lib/version';
 
+// A strip across the top of the dev site and the local dev server, so it's always obvious
+// you're not on production, and which build you're looking at. Production shows nothing.
 const LABELS: Record<string, string> = {
-  dev: 'Dev site: test changes here before they go to production',
+  dev: 'Dev site',
   local: 'Local dev server',
 };
 
 export function EnvBanner() {
-  if (env === 'production') return null;
+  if (appEnv === 'production') return null;
   return (
     <div className="bg-amber-300 px-3 py-1 text-center text-xs font-semibold text-amber-950">
-      {LABELS[env] ?? env}
+      {LABELS[appEnv] ?? appEnv} · {versionLabel} · test here before it goes to production
     </div>
   );
 }

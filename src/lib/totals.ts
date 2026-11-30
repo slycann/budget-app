@@ -20,6 +20,18 @@ export interface Totals {
 type PeriodLike = Pick<BudgetPeriod, 'start_date' | 'end_date' | 'amount_cents'>;
 type EntryLike = Pick<Entry, 'status' | 'amount_cents' | 'date'>;
 
+/**
+ * Widths (in %) of the progress bar's two filled segments: what's spent, then what's planned.
+ * They never add up to more than 100.
+ */
+export function barSegments({ budget, spent, held }: Pick<Totals, 'budget' | 'spent' | 'held'>) {
+  if (budget <= 0) return { spentPct: spent > 0 ? 100 : 0, plannedPct: 0 };
+  const clamp = (n: number, max = 100) => Math.min(max, Math.max(0, n));
+  const spentPct = clamp((spent / budget) * 100);
+  const plannedPct = clamp((held / budget) * 100, 100 - spentPct);
+  return { spentPct, plannedPct };
+}
+
 export function inPeriod(date: ISODate, period: Pick<BudgetPeriod, 'start_date' | 'end_date'>): boolean {
   return date >= period.start_date && date <= period.end_date;
 }

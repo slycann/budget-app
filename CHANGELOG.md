@@ -1,0 +1,58 @@
+# Changelog
+
+Every production release of the Budget app, newest first.
+
+- The section marked **Unreleased** is on the dev site only (https://slycann.github.io/budget-app/dev/).
+- Each dated section is a version that went to production (https://slycann.github.io/budget-app/).
+- Versions are `MAJOR.MINOR.PATCH`. Until 1.0, MINOR goes up with each release that adds features, however many phases of [PLAN.md](PLAN.md) it includes, and PATCH for releases that only fix things.
+
+Run `npm run status` for a quick summary of where things stand.
+
+## 0.2.0 — 2026-11-30
+
+Sharing (Phase 2), planned costs (Phase 3), categories (Phase 4), automatic categories with AI (Phase 5), and signing in with a PIN or Face ID.
+
+### Added
+- Automatic categories: as you type a note, a chip under it shows the category the app picked ("Starbucks latte" → ☕ Coffee). It recognizes a few hundred common stores and words. Tap the chip to choose a different one.
+- The app learns from corrections: when you pick a category it wouldn't have chosen, it offers "Always use Dining Out for: olive garden". The phrase is editable, and later notes containing it get that category automatically.
+- **By category** on the dashboard: how much went to each category this month, with planned costs shown as stripes. Tap a category to see only its purchases.
+- Categories and rules (🏷️ at the top): add categories with an emoji, rename, hide or delete them, and review, change or delete the rules the app has learned.
+- Purchases and planned costs show their category, and the edit screen lets you change it.
+- Notes the app doesn't recognize get a category from Claude (Anthropic's AI) right after you add them. The purchase shows "Sorting…" for a moment, and the app saves a phrase from the note as a rule ("Learned automatically"), so the next similar purchase is categorized instantly without asking the AI. Only the note is sent, at most 100 times a day per budget. Choosing a category yourself, or "No category", skips it.
+- Sign in with a 6-digit PIN instead of an emailed link. Each device remembers who has used it, so you tap your name and enter your PIN. On a new device you enter your email and PIN once.
+- Face ID (Touch ID on a Mac) to open the app, using a passkey. It's offered after you choose a PIN, and you can turn it on or off under 👥.
+- Change your PIN under 👥. If you forget it, "Forgot your PIN?" emails a link that leads straight to choosing a new one.
+- Planned costs: switch the add form to **Planned** for costs you know are coming, like dinner with friends in two weeks. They're listed soonest first, and once anything is planned the headline becomes **Available after planned costs**, with what's remaining underneath.
+- **Mark spent** turns a planned cost into a purchase with what it actually cost. If the amount changed, the purchase list shows the original estimate under it.
+- "Did these happen?" lists planned costs whose date has passed, including ones from earlier months, so none disappear unresolved.
+- The progress bar shows spending in green and planned costs as amber stripes, and the daily allowance accounts for planned costs.
+- Invite links: the owner taps 👥, then **Create invite link**, and sends the link. Each link works once and expires after 7 days.
+- Join page for invite links. It shows which budget you're joining, asks for the name others will see, and gives a clear message for used, expired or invalid links.
+- Members panel (👥) listing everyone in the budget.
+- The member list updates live when someone joins.
+- A short notification when someone else adds a purchase.
+- Version number shown at the bottom of the sign-in page and dashboard, and in the dev site's yellow strip together with the exact commit.
+- `npm run status` summarizes what's in production, what's on dev, and what's waiting to be released.
+- Release workflow: merging a release into `main` tags the version and publishes a GitHub Release with these notes.
+
+### Changed
+- The app asks for Face ID or your PIN each time it opens, and again after 5 minutes in the background. Everything you add is still recorded under whoever unlocked it.
+- Emailed links are only needed the first time you sign in (to confirm your email) and when you forget your PIN. People who are already signed in are asked to choose a PIN the next time they open the app.
+- Sign-in links always return to the app's home page, so they work even when the email opens in a different browser.
+- If you belong to more than one budget, the one you joined most recently is shown, so accepting an invite switches you to that budget.
+
+## 0.1.0 — 2026-11-30
+
+First production release.
+
+### Added
+- Email sign-in links (no passwords) and first-time setup: your name, a name for the budget, and the monthly amount.
+- Monthly budget with what's remaining, a daily allowance, and a progress bar. Tap the amount to change it.
+- Add, edit and delete purchases, including refunds. Purchases are grouped by day, with the initial of whoever added each one.
+- Live updates: changes appear on every open device without a refresh.
+- A new month's budget is created automatically from the previous month's amount.
+- Database with access rules that keep each household's data private.
+- Dev and production sites on GitHub Pages, with production updated by merging a pull request from `dev` into `main`.
+
+### Fixed
+- The page no longer loads blank for people who opened it shortly before a new version went live.

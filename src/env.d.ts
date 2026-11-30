@@ -8,3 +8,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** package.json version, injected at build time (vite.config.ts). */
+declare const __APP_VERSION__: string;
+/** Short git commit of the build, injected at build time (vite.config.ts). */
+declare const __APP_COMMIT__: string;

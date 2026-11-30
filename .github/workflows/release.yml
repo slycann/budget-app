@@ -1,0 +1,32 @@
+# When a release merges into main, tag it vX.Y.Z (from package.json) and publish a GitHub
+# Release whose notes are that version's CHANGELOG.md section. Pushes to main whose version is
+# already tagged do nothing.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # tags are needed to tell whether this version is new
+      - name: Tag and publish the release if this version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag is already released; nothing to do."
+            exit 0
+          fi
+          node scripts/release.mjs notes "$version" > notes.md
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md
+          echo "Released $tag"

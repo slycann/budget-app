@@ -33,12 +33,7 @@ The person who created the budget (the owner) taps **👥** on the dashboard, th
 | Dev | `dev` | https://slycann.github.io/budget-app/dev/ | production Supabase project (shared for now) |
 | Production | `main` | https://slycann.github.io/budget-app/ | production Supabase project |
 
-**How a change reaches production:**
-
-1. Commit to `dev` (or merge a feature branch into it) and push. The [Deploy workflow](.github/workflows/deploy.yml) publishes the dev site within a couple of minutes. It shows a yellow "Dev site" strip at the top.
-2. Test it at `/budget-app/dev/`.
-3. Open a pull request from `dev` into `main`. The [CI workflow](.github/workflows/ci.yml) lints, tests and builds it.
-4. Merge the pull request. Production updates automatically.
+**Day to day:** commit to `dev` and push. The [Deploy workflow](.github/workflows/deploy.yml) publishes the dev site within a couple of minutes, with a yellow strip at the top showing the version and commit. Work can collect on dev for as long as you like; production only changes when you release (below).
 
 **Shared database:** dev and production currently use the same Supabase project (the Free plan's two projects are both in use). The app code is tested on dev, but **database changes reach production as soon as they're applied**, so keep migrations backward-compatible: add columns or tables, don't rename or drop ones the live app uses. To test on dev without touching your real budget, sign in there with a second email address. With Gmail, `you+dev@gmail.com` works and goes to the same inbox. When you get a separate dev database, point the `DEV_SUPABASE_*` variables at it; nothing else changes.
 
@@ -47,11 +42,35 @@ The person who created the budget (the owner) taps **👥** on the dashboard, th
 - Repository variables (**Settings → Secrets and variables → Actions → Variables**): `PROD_SUPABASE_URL`, `PROD_SUPABASE_PUBLISHABLE_KEY`, `DEV_SUPABASE_URL`, `DEV_SUPABASE_PUBLISHABLE_KEY`. These are variables, not secrets, because both values are public by design.
 - Supabase redirect list (**Authentication → URL Configuration**): `https://slycann.github.io/budget-app/**`, which covers both sites.
 
+## Versions and releases
+
+Every production release has a version number, `MAJOR.MINOR.PATCH`. Until the app is ready for everyday use (1.0.0), MINOR goes up for each batch of new features, roughly one phase of [PLAN.md](PLAN.md), and PATCH goes up for fixes only.
+
+**Seeing where things stand:**
+
+| Where | What it tells you |
+|---|---|
+| `npm run status` | Production version and release date, the version dev is building, what's waiting to be released, and the commits on dev that aren't in production. |
+| The app itself | Production shows `Budget v0.2.0` at the bottom of the dashboard and sign-in page. The dev site shows `v0.3.0-dev · 1a2b3c4` (the version being built plus the exact commit) in its yellow strip. |
+| [CHANGELOG.md](CHANGELOG.md) | The top section, marked **Unreleased**, is on dev only. Dated sections went to production. |
+| [GitHub Releases](https://github.com/slycann/budget-app/releases) | One entry per production version, with its notes. |
+
+**While working on dev:** `package.json` holds the version being built, and anything user-visible gets a line in the CHANGELOG's Unreleased section.
+
+**Releasing to production** (only when you decide dev is ready):
+
+1. In CHANGELOG.md, change `## 0.2.0 — Unreleased (on dev)` to `## 0.2.0 — YYYY-MM-DD` (today's date). Check that `package.json` says the same version.
+2. Open a pull request from `dev` into `main`. [CI](.github/workflows/ci.yml) lints, tests and builds it, and checks that the version is newer than the last release and has a dated changelog section.
+3. Merge it. Production deploys, and the [Release workflow](.github/workflows/release.yml) tags `v0.2.0` and publishes a GitHub Release with that changelog section as its notes.
+4. Back on `dev`, start the next version: bump `package.json` (e.g. to `0.3.0`) and add a `## 0.3.0 — Unreleased (on dev)` section at the top of the CHANGELOG.
+
 ## Scripts
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Start the dev server |
+| `npm run status` | Where things stand: production version, what dev is building, what's unreleased |
+| `npm run release:check` | Check a release is ready (version bumped, changelog dated); CI runs this on release PRs |
 | `npm test` | Run the unit tests (money, dates, totals) |
 | `npm run typecheck` | Type-check everything |
 | `npm run lint` | Lint with oxlint |

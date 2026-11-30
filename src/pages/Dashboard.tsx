@@ -6,6 +6,7 @@ import { MembersSheet } from '../components/MembersSheet';
 import { QuickAdd } from '../components/QuickAdd';
 import { SummaryCard } from '../components/SummaryCard';
 import { ToastStack } from '../components/ToastStack';
+import { VersionTag } from '../components/VersionTag';
 import { useBudget } from '../hooks/useBudget';
 import { useToasts } from '../hooks/useToasts';
 import { periodLabel, todayIn } from '../lib/dates';
@@ -74,6 +75,7 @@ export default function Dashboard({ household, members, userId }: Props) {
       <SummaryCard totals={totals} onSaveBudget={budget.setBudgetAmount} />
       <QuickAdd today={today} period={period} onAdd={budget.addEntry} />
       <EntryList entries={purchases} names={names} today={today} onSelect={setEditing} />
+      <VersionTag />
 
       {editing && (
         <EntryEditor

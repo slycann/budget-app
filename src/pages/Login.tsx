@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { VersionTag } from '../components/VersionTag';
 import { signInRedirect } from '../lib/invites';
 import { supabase } from '../lib/supabase';
 import { card, inputClass, primaryButton } from '../lib/ui';
@@ -75,6 +76,9 @@ export default function Login({ inviteToken }: { inviteToken?: string }) {
           {error && <p className="text-sm text-red-600">{error}</p>}
         </form>
       )}
+      <div className="mt-8">
+        <VersionTag />
+      </div>
     </div>
   );
 }

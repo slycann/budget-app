@@ -293,6 +293,8 @@ Keep `money`, `periods`, `totals` and `categorize` as pure functions with unit t
 
 Each phase ends with something usable. The "Done when" line is the check that the phase works.
 
+**Versions:** each phase ships as one minor version: Phase 1 is 0.1.0, Phase 2 is 0.2.0, and so on through Phase 5 at 0.5.0. After the Phase 6 polish, 1.0.0. Fixes in between get patch versions (0.2.1). The live status of each version is in [CHANGELOG.md](CHANGELOG.md), and README → "Versions and releases" explains how a release works.
+
 **Phase 0: Setup**
 - Vite + React + TS + Tailwind, git repo, Supabase project and CLI (`supabase init`), env vars for the project URL and publishable/anon key
 - Deploy the empty app to Vercel/Netlify

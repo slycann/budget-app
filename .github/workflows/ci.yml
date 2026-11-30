@@ -1,5 +1,5 @@
-# Checks every pull request into main (the step before production): lint, unit tests,
-# and a full build, which includes the type-check.
+# Checks every pull request into main (a release to production): lint, unit tests, a full
+# build (which includes the type-check), and that the release is versioned and documented.
 name: CI
 
 on:
@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the release check compares against existing version tags
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -22,3 +24,5 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Release is versioned and in the changelog
+        run: npm run release:check

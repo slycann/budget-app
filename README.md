@@ -44,7 +44,7 @@ The person who created the budget (the owner) taps **👥** on the dashboard, th
 | Dev | `dev` | https://slycann.github.io/budget-app/dev/ | production Supabase project (shared for now) |
 | Production | `main` | https://slycann.github.io/budget-app/ | production Supabase project |
 
-**Day to day:** commit to `dev` and push. The [Deploy workflow](.github/workflows/deploy.yml) publishes the dev site within a couple of minutes, with a yellow strip at the top showing the version and commit. Work can collect on dev for as long as you like; production only changes when you release (below).
+**Day to day:** commit to `dev` and push. The [Deploy workflow](.github/workflows/deploy.yml) publishes the dev site within a couple of minutes, with a yellow strip at the top showing the version and commit. Work can collect on dev for as long as you like; production only changes when you release (below). The dev site also has [`/preview`](https://slycann.github.io/budget-app/dev/preview): the real dashboard filled with made-up data kept in memory, so you can try changes without signing in or touching the database. Reloading it starts over.
 
 **Shared database:** dev and production currently use the same Supabase project (the Free plan's two projects are both in use). The app code is tested on dev, but **database changes reach production as soon as they're applied**, so keep migrations backward-compatible: add columns or tables, don't rename or drop ones the live app uses. To test on dev without touching your real budget, sign in there with a second email address. With Gmail, `you+dev@gmail.com` works and goes to the same inbox. When you get a separate dev database, point the `DEV_SUPABASE_*` variables at it; nothing else changes.
 
@@ -84,7 +84,7 @@ Every production release has a version number, `MAJOR.MINOR.PATCH`. Until the ap
 | `npm run dev` | Start the dev server |
 | `npm run status` | Where things stand: production version, what dev is building, what's unreleased |
 | `npm run release:check` | Check a release is ready (version bumped, changelog dated); CI runs this on release PRs |
-| `npm test` | Run the unit tests (money, dates, totals) |
+| `npm test` | Run the unit tests (money, dates, totals, categories, …) |
 | `npm run typecheck` | Type-check everything |
 | `npm run lint` | Lint with oxlint |
 | `npm run build` | Type-check and build for production into `dist/` |
@@ -93,10 +93,10 @@ Every production release has a version number, `MAJOR.MINOR.PATCH`. Until the ap
 
 ```
 src/
-  lib/          pure logic (money, dates, totals) + Supabase client and row types
-  hooks/        useHousehold, useBudget (data + realtime subscription)
+  lib/          pure logic (money, dates, totals, categorize + keywords, PIN + lock rules) + Supabase client and row types
+  hooks/        useHousehold, useBudget, useCategories (data + realtime subscriptions)
   auth/         session, lock state and sign-in actions (PIN, Face ID, email link)
-  components/   SummaryCard, QuickAdd, EntryList, EntryEditor, …
+  components/   DashboardView, SummaryCard, QuickAdd, EntryList, EntryEditor, CategoriesSheet, …
   pages/        SignIn, LockScreen, SetPin, Onboarding, Join, Dashboard
 supabase/
   migrations/   database schema, access rules (RLS) and RPC functions

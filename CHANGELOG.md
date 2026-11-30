@@ -10,9 +10,14 @@ Run `npm run status` for a quick summary of where things stand.
 
 ## 0.2.0 — Unreleased (on dev)
 
-Sharing (Phase 2), planned costs (Phase 3), and signing in with a PIN or Face ID.
+Sharing (Phase 2), planned costs (Phase 3), categories (Phase 4), and signing in with a PIN or Face ID.
 
 ### Added
+- Automatic categories: as you type a note, a chip under it shows the category the app picked ("Starbucks latte" → ☕ Coffee). It recognizes a few hundred common stores and words. Tap the chip to choose a different one.
+- The app learns from corrections: when you pick a category it wouldn't have chosen, it offers "Always use Dining Out for: olive garden". The phrase is editable, and later notes containing it get that category automatically.
+- **By category** on the dashboard: how much went to each category this month, with planned costs shown as stripes. Tap a category to see only its purchases.
+- Categories and rules (🏷️ at the top): add categories with an emoji, rename, hide or delete them, and review, change or delete the rules the app has learned.
+- Purchases and planned costs show their category, and the edit screen lets you change it.
 - Sign in with a 6-digit PIN instead of an emailed link. Each device remembers who has used it, so you tap your name and enter your PIN. On a new device you enter your email and PIN once.
 - Face ID (Touch ID on a Mac) to open the app, using a passkey. It's offered after you choose a PIN, and you can turn it on or off under 👥.
 - Change your PIN under 👥. If you forget it, "Forgot your PIN?" emails a link that leads straight to choosing a new one.

@@ -6,6 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#fafaf9" />
     <title>Budget</title>
+    <script>
+      // Safety net for deploys: if this page came from a cache and its script or stylesheet
+      // no longer exists, reload once to get the current version instead of showing a blank
+      // page. sessionStorage stops it from reloading more than once every 30 seconds.
+      window.addEventListener(
+        'error',
+        function (event) {
+          var el = event.target;
+          if (!el || (el.tagName !== 'SCRIPT' && el.tagName !== 'LINK')) return;
+          var last = Number(sessionStorage.getItem('asset-reload-at') || 0);
+          if (Date.now() - last < 30000) return;
+          sessionStorage.setItem('asset-reload-at', String(Date.now()));
+          location.reload();
+        },
+        true, // resource load errors don't bubble, but they do pass through the capture phase
+      );
+    </script>
   </head>
   <body>
     <div id="root"></div>

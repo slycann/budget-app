@@ -56,7 +56,8 @@ export default function Dashboard({ household, members, userId }: Props) {
           </button>
           <button
             type="button"
-            onClick={() => void supabase.auth.signOut()}
+            // This device only: your other devices stay signed in (and locked) as usual.
+            onClick={() => void supabase.auth.signOut({ scope: 'local' })}
             className="rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 hover:text-stone-800"
           >
             Sign out

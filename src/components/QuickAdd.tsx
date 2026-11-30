@@ -1,27 +1,43 @@
 import { useRef, useState } from 'react';
+import { categoryText } from '../lib/categories';
+import type { Suggestion } from '../lib/categorize';
 import { formatShortDate } from '../lib/dates';
 import { parseMoney } from '../lib/money';
 import { defaultPlannedDate } from '../lib/planned';
-import type { BudgetPeriod, EntryStatus, NewEntry } from '../lib/types';
+import type { BudgetPeriod, Category, EntryStatus, NewEntry } from '../lib/types';
 import { card, cls, inputClass, primaryButton } from '../lib/ui';
+import { CategoryPicker } from './CategoryPicker';
 
 interface Props {
   today: string;
   period: BudgetPeriod;
-  onAdd: (entry: NewEntry) => Promise<void>;
+  categories: Category[];
+  /** The automatic category for a note, if anything recognizes it. */
+  suggest: (note: string) => Suggestion | null;
+  /** Gets the entry plus the suggestion that was on screen, so a manual change can be learned. */
+  onAdd: (entry: NewEntry, suggestion: Suggestion | null) => Promise<void>;
 }
 
 /** Amount + note in one row, so logging a purchase (or a cost you expect) takes a few seconds. */
-export function QuickAdd({ today, period, onAdd }: Props) {
+export function QuickAdd({ today, period, categories, suggest, onAdd }: Props) {
   const [status, setStatus] = useState<EntryStatus>('spent');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(today);
   const [refund, setRefund] = useState(false);
+  // undefined = use the automatic suggestion; null = "No category"; otherwise a category id.
+  const [pickedId, setPicked] = useState<string | null | undefined>(undefined);
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const planned = status === 'planned';
+
+  const suggestion = suggest(note);
+  // A picked category someone else deleted in the meantime falls back to automatic.
+  const picked = pickedId && !categories.some((c) => c.id === pickedId) ? undefined : pickedId;
+  const categoryId = picked !== undefined ? picked : (suggestion?.categoryId ?? null);
+  const category = categories.find((c) => c.id === categoryId);
 
   function switchTo(next: EntryStatus) {
     setStatus(next);
@@ -44,17 +60,39 @@ export function QuickAdd({ today, period, onAdd }: Props) {
     setBusy(true);
     setError(null);
     try {
-      await onAdd({ status, amount_cents: refund ? -cents : cents, note: note.trim(), date });
+      await onAdd(
+        {
+          status,
+          amount_cents: refund ? -cents : cents,
+          note: note.trim(),
+          date,
+          category_id: categoryId,
+          category_source: picked !== undefined ? (picked ? 'manual' : null) : (suggestion?.source ?? null),
+        },
+        suggestion,
+      );
       setAmount('');
       setNote('');
       setDate(planned ? defaultPlannedDate(period, today) : today);
       setRefund(false);
+      setPicked(undefined);
       amountRef.current?.focus();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
+  }
+
+  let chipText: string;
+  let chipHint = '';
+  if (category) {
+    chipText = categoryText(category);
+    if (picked === undefined) chipHint = 'auto';
+  } else if (picked === null) {
+    chipText = 'No category';
+  } else {
+    chipText = note.trim() ? 'Pick a category' : 'Category';
   }
 
   return (
@@ -114,7 +152,26 @@ export function QuickAdd({ today, period, onAdd }: Props) {
         </button>
       </div>
 
-      <div className="flex items-center justify-between gap-3 text-sm text-stone-600">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-stone-600">
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          aria-label={`Category: ${chipText}${chipHint ? ' (chosen automatically)' : ''}. Change`}
+          className={cls(
+            'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 transition',
+            picked !== undefined && category
+              ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+              : category
+                ? 'border-stone-300 bg-stone-50 text-stone-800 hover:bg-stone-100'
+                : 'border-dashed border-stone-300 text-stone-500 hover:bg-stone-50',
+          )}
+        >
+          <span className="truncate">{chipText}</span>
+          {chipHint && <span className="text-xs text-stone-400">{chipHint}</span>}
+          <span aria-hidden className="text-stone-400">
+            ▾
+          </span>
+        </button>
         <label className="flex items-center gap-2">
           <span>{planned ? 'Expected' : 'Date'}</span>
           <input
@@ -125,7 +182,7 @@ export function QuickAdd({ today, period, onAdd }: Props) {
           />
         </label>
         {!planned && (
-          <label className="flex items-center gap-2">
+          <label className="ml-auto flex items-center gap-2">
             <input
               type="checkbox"
               checked={refund}
@@ -146,6 +203,22 @@ export function QuickAdd({ today, period, onAdd }: Props) {
         <p className="text-sm text-amber-700">This date is before the current budget period, so it won't count here.</p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
+
+      {picking && (
+        <CategoryPicker
+          categories={categories}
+          selectedId={picked}
+          onSelect={(id) => {
+            setPicked(id);
+            setPicking(false);
+          }}
+          onAuto={() => {
+            setPicked(undefined);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </form>
   );
 }

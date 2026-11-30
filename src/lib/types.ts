@@ -38,6 +38,18 @@ export interface Category {
   archived: boolean;
 }
 
+/** A learned phrase → category mapping ("olive garden" → Dining Out). */
+export interface CategoryRule {
+  household_id: string;
+  /** Normalized with normalizeNote(), e.g. 'olive garden'. */
+  keyword: string;
+  category_id: string;
+  /** 'manual' = someone confirmed it; 'ai' = learned from the AI step. */
+  source: 'manual' | 'ai';
+  hits: number;
+  updated_at: string;
+}
+
 export interface Entry {
   id: string;
   household_id: string;
@@ -59,8 +71,10 @@ export interface NewEntry {
   amount_cents: number;
   note: string;
   date: ISODate;
+  category_id: string | null;
+  category_source: CategorySource | null;
 }
 
 export type EntryPatch = Partial<
-  Pick<Entry, 'amount_cents' | 'planned_amount_cents' | 'note' | 'date' | 'status' | 'category_id'>
+  Pick<Entry, 'amount_cents' | 'planned_amount_cents' | 'note' | 'date' | 'status' | 'category_id' | 'category_source'>
 >;

@@ -1,23 +1,32 @@
 import { useState } from 'react';
+import { categoryText } from '../lib/categories';
+import type { Suggestion } from '../lib/categorize';
 import { centsToInput, parseMoney } from '../lib/money';
-import type { BudgetPeriod, Entry, EntryPatch } from '../lib/types';
+import type { BudgetPeriod, Category, CategorySource, Entry, EntryPatch } from '../lib/types';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from '../lib/ui';
+import { CategoryPicker } from './CategoryPicker';
 import { Sheet } from './Sheet';
 
 interface Props {
   entry: Entry;
   period: BudgetPeriod;
-  onSave: (patch: EntryPatch) => Promise<void>;
+  categories: Category[];
+  suggest: (note: string) => Suggestion | null;
+  /** Gets the changes plus the automatic suggestion for the saved note, so a manual change can be learned. */
+  onSave: (patch: EntryPatch, suggestion: Suggestion | null) => Promise<void>;
   onDelete: () => Promise<void>;
   onClose: () => void;
 }
 
-export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props) {
+export function EntryEditor({ entry, period, categories, suggest, onSave, onDelete, onClose }: Props) {
   const planned = entry.status === 'planned';
   const [amount, setAmount] = useState(centsToInput(entry.amount_cents));
   const [refund, setRefund] = useState(entry.amount_cents < 0);
   const [note, setNote] = useState(entry.note);
   const [date, setDate] = useState(entry.date);
+  const [categoryId, setCategoryId] = useState(entry.category_id);
+  const [source, setSource] = useState<CategorySource | null>(entry.category_source);
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -44,8 +53,34 @@ export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props)
       setError('Add a short note');
       return;
     }
-    void run(() => onSave({ amount_cents: refund ? -cents : cents, note: note.trim(), date }));
+    const patch: EntryPatch = { amount_cents: refund ? -cents : cents, note: note.trim(), date };
+    if (categoryId !== entry.category_id || source !== entry.category_source) {
+      patch.category_id = categoryId;
+      patch.category_source = source;
+    }
+    void run(() => onSave(patch, suggest(note.trim())));
   }
+
+  // Editing the note re-runs the automatic category, unless someone picked one by hand.
+  function changeNote(value: string) {
+    setNote(value);
+    if (source === 'manual') return;
+    const suggestion = suggest(value);
+    if (suggestion) {
+      setCategoryId(suggestion.categoryId);
+      setSource(suggestion.source);
+    }
+  }
+
+  function chooseAutomatically() {
+    const suggestion = suggest(note);
+    setCategoryId(suggestion?.categoryId ?? null);
+    setSource(suggestion?.source ?? null);
+    setPicking(false);
+  }
+
+  const category = categories.find((c) => c.id === categoryId);
+  const automatic = source !== null && source !== 'manual';
 
   // Two taps instead of window.confirm(), which blocks the page and behaves badly in installed apps.
   function remove() {
@@ -82,8 +117,19 @@ export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props)
         )}
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-stone-700">Note</span>
-          <input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
+          <input maxLength={200} value={note} onChange={(e) => changeNote(e.target.value)} className={inputClass} />
         </label>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-stone-700">Category</span>
+          <button
+            type="button"
+            onClick={() => setPicking(true)}
+            className={`${inputClass} flex items-center justify-between gap-2 text-left`}
+          >
+            <span className={category ? 'truncate' : 'text-stone-400'}>{category ? categoryText(category) : 'No category'}</span>
+            <span className="shrink-0 text-sm text-stone-400">{category && automatic ? 'auto ▾' : '▾'}</span>
+          </button>
+        </div>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-stone-700">{planned ? 'Expected date' : 'Date'}</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value || entry.date)} className={inputClass} />
@@ -115,6 +161,19 @@ export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props)
           </button>
         </div>
       </form>
+      {picking && (
+        <CategoryPicker
+          categories={categories}
+          selectedId={automatic ? undefined : categoryId}
+          onSelect={(id) => {
+            setCategoryId(id);
+            setSource(id ? 'manual' : null);
+            setPicking(false);
+          }}
+          onAuto={chooseAutomatically}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </Sheet>
   );
 }

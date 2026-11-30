@@ -10,9 +10,14 @@ Run `npm run status` for a quick summary of where things stand.
 
 ## 0.2.0 — Unreleased (on dev)
 
-Sharing (Phase 2) and planned costs (Phase 3).
+Sharing (Phase 2), planned costs (Phase 3), and categories (Phase 4).
 
 ### Added
+- Automatic categories: as you type a note, a chip under it shows the category the app picked ("Starbucks latte" → ☕ Coffee). It recognizes a few hundred common stores and words. Tap the chip to choose a different one.
+- The app learns from corrections: when you pick a category it wouldn't have chosen, it offers "Always use Dining Out for: olive garden". The phrase is editable, and later notes containing it get that category automatically.
+- **By category** on the dashboard: how much went to each category this month, with planned costs shown as stripes. Tap a category to see only its purchases.
+- Categories and rules (🏷️ at the top): add categories with an emoji, rename, hide or delete them, and review, change or delete the rules the app has learned.
+- Purchases and planned costs show their category, and the edit screen lets you change it.
 - Planned costs: switch the add form to **Planned** for costs you know are coming, like dinner with friends in two weeks. They're listed soonest first, and once anything is planned the headline becomes **Available after planned costs**, with what's remaining underneath.
 - **Mark spent** turns a planned cost into a purchase with what it actually cost. If the amount changed, the purchase list shows the original estimate under it.
 - "Did these happen?" lists planned costs whose date has passed, including ones from earlier months, so none disappear unresolved.

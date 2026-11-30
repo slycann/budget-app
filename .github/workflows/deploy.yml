@@ -91,6 +91,24 @@ jobs:
         with:
           name: site-dev
           path: site/dev
+      # Browsers and GitHub's CDN may keep serving the previous index.html for up to 10 minutes
+      # after a deploy, and it points at the previous build's files. Copy those into this
+      # deploy too, so a cached page keeps working instead of loading blank.
+      - name: Keep the previous version's files
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          kept=0
+          for sub in "" "dev/"; do
+            html=$(curl -sf "${SITE_URL}${sub}") || continue  # nothing live yet
+            for f in $(printf '%s' "$html" | grep -oE 'assets/[A-Za-z0-9._-]+' | sort -u || true); do
+              if [ ! -f "site/${sub}${f}" ] && curl -sf --create-dirs -o "site/${sub}${f}" "${SITE_URL}${sub}${f}"; then
+                echo "kept ${sub}${f}"
+                kept=$((kept + 1))
+              fi
+            done
+          done
+          echo "Kept $kept file(s) from the previous version"
       # site/404.html comes from the production build (public/404.html) and routes deep links
       # for both sites.
       - uses: actions/upload-pages-artifact@v4

@@ -58,7 +58,8 @@ export default function SignInPreview() {
     },
     async signInWithFaceId() {
       await wait();
-      done('Would open the budget after Face ID');
+      // No remount here: the lock screen starts Face ID on its own, so remounting would loop.
+      setLog('✓ Would open the budget after Face ID');
     },
     async sendEmailLink(email) {
       await wait();

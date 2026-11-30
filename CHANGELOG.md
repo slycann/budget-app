@@ -10,7 +10,7 @@ Run `npm run status` for a quick summary of where things stand.
 
 ## 0.2.0 — Unreleased (on dev)
 
-Sharing (Phase 2), planned costs (Phase 3), categories (Phase 4), and signing in with a PIN or Face ID.
+Sharing (Phase 2), planned costs (Phase 3), categories (Phase 4), automatic categories with AI (Phase 5), and signing in with a PIN or Face ID.
 
 ### Added
 - Automatic categories: as you type a note, a chip under it shows the category the app picked ("Starbucks latte" → ☕ Coffee). It recognizes a few hundred common stores and words. Tap the chip to choose a different one.
@@ -18,6 +18,7 @@ Sharing (Phase 2), planned costs (Phase 3), categories (Phase 4), and signing in
 - **By category** on the dashboard: how much went to each category this month, with planned costs shown as stripes. Tap a category to see only its purchases.
 - Categories and rules (🏷️ at the top): add categories with an emoji, rename, hide or delete them, and review, change or delete the rules the app has learned.
 - Purchases and planned costs show their category, and the edit screen lets you change it.
+- Notes the app doesn't recognize get a category from Claude (Anthropic's AI) right after you add them. The purchase shows "Sorting…" for a moment, and the app saves a phrase from the note as a rule ("Learned automatically"), so the next similar purchase is categorized instantly without asking the AI. Only the note is sent, at most 100 times a day per budget. Choosing a category yourself, or "No category", skips it.
 - Sign in with a 6-digit PIN instead of an emailed link. Each device remembers who has used it, so you tap your name and enter your PIN. On a new device you enter your email and PIN once.
 - Face ID (Touch ID on a Mac) to open the app, using a passkey. It's offered after you choose a PIN, and you can turn it on or off under 👥.
 - Change your PIN under 👥. If you forget it, "Forgot your PIN?" emails a link that leads straight to choosing a new one.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { removeById, sortEntries, upsertById } from '../lib/entryList';
 import { supabase, toError } from '../lib/supabase';
-import type { BudgetPeriod, Entry, EntryPatch, NewEntry } from '../lib/types';
+import type { AiCategorizeResult, BudgetPeriod, Entry, EntryPatch, NewEntry } from '../lib/types';
 
 interface Options {
   /** The signed-in user, so their own inserts don't count as "someone else added…". */
@@ -105,17 +105,32 @@ export function useBudget(householdId: string, { userId, onOthersAdd }: Options)
   }, [householdId, load]);
 
   const addEntry = useCallback(
-    async (input: NewEntry) => {
+    async (input: NewEntry): Promise<Entry> => {
       const { data, error } = await supabase
         .from('entries')
         .insert({ household_id: householdId, ...input })
         .select()
         .single();
       if (error) throw toError(error);
-      setEntries((list) => upsertById(list, data as Entry));
+      const created = data as Entry;
+      setEntries((list) => upsertById(list, created));
+      return created;
     },
     [householdId],
   );
+
+  /**
+   * Asks the categorize Edge Function (Claude) to pick a category for an entry nothing else
+   * recognized. The change also arrives through Realtime; applying it here just makes it show
+   * up without waiting for that.
+   */
+  const categorizeWithAi = useCallback(async (id: string): Promise<AiCategorizeResult> => {
+    const { data, error } = await supabase.functions.invoke<AiCategorizeResult>('categorize', { body: { entry_id: id } });
+    if (error) throw toError(error);
+    const entry = data?.entry ?? null;
+    if (entry) setEntries((list) => upsertById(list, entry));
+    return { entry, rule: data?.rule ?? null };
+  }, []);
 
   const updateEntry = useCallback(async (id: string, patch: EntryPatch) => {
     const { data, error } = await supabase.from('entries').update(patch).eq('id', id).select().maybeSingle();
@@ -145,5 +160,5 @@ export function useBudget(householdId: string, { userId, onOthersAdd }: Options)
     [period],
   );
 
-  return { period, entries, error, reload: load, addEntry, updateEntry, deleteEntry, setBudgetAmount };
+  return { period, entries, error, reload: load, addEntry, categorizeWithAi, updateEntry, deleteEntry, setBudgetAmount };
 }

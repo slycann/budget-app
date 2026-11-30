@@ -5,6 +5,7 @@ import { categorize, type Suggestion } from '../lib/categorize';
 import { markSpentPatch, plannedGroups } from '../lib/planned';
 import { computeTotals, inPeriod } from '../lib/totals';
 import type {
+  AiCategorizeResult,
   BudgetPeriod,
   Category,
   CategoryRule,
@@ -26,7 +27,9 @@ import { VersionTag } from './VersionTag';
 
 /** What the dashboard can do with entries and the budget. The preview page has an in-memory version. */
 export interface BudgetActions {
-  addEntry: (entry: NewEntry) => Promise<void>;
+  addEntry: (entry: NewEntry) => Promise<Entry>;
+  /** Asks the AI step (Claude) to categorize an entry nothing else recognized. */
+  categorizeWithAi: (id: string) => Promise<AiCategorizeResult>;
   updateEntry: (id: string, patch: EntryPatch) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   setBudgetAmount: (cents: number) => Promise<void>;
@@ -74,6 +77,8 @@ export function DashboardView({
   const [showCategories, setShowCategories] = useState(false);
   const [rulePrompt, setRulePrompt] = useState<{ note: string; categoryId: string } | null>(null);
   const [chosenFilter, setFilter] = useState<string | null>(null);
+  // Entries waiting on the AI step, shown as "Sorting…".
+  const [sorting, setSorting] = useState<ReadonlySet<string>>(() => new Set());
 
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   // If someone deletes the category being shown, go back to showing everything.
@@ -102,9 +107,30 @@ export function DashboardView({
     }
   }
 
-  async function addEntry(entry: NewEntry, suggestion: Suggestion | null) {
-    await budget.addEntry(entry);
+  async function addEntry(entry: NewEntry, suggestion: Suggestion | null, askAi: boolean) {
+    const created = await budget.addEntry(entry);
     learn(entry.note, entry.category_id, entry.category_source, suggestion);
+    if (askAi) void sortWithAi(created.id);
+  }
+
+  /**
+   * The AI step: runs after the entry is saved, so adding never waits on it. If it fails (no API
+   * key yet, daily limit, network), the entry just stays without a category for someone to pick.
+   */
+  async function sortWithAi(id: string) {
+    setSorting((ids) => new Set(ids).add(id));
+    try {
+      const { rule } = await budget.categorizeWithAi(id);
+      if (rule) categoryActions.rememberRule(rule);
+    } catch (e) {
+      console.warn('Automatic category failed:', e instanceof Error ? e.message : e);
+    } finally {
+      setSorting((ids) => {
+        const next = new Set(ids);
+        next.delete(id);
+        return next;
+      });
+    }
   }
 
   async function saveRule(keyword: string, category: Category) {
@@ -151,6 +177,7 @@ export function DashboardView({
         upcoming={upcoming}
         names={names}
         categories={byId}
+        sorting={sorting}
         onMarkSpent={setMarkingSpent}
         onSelect={setEditing}
       />
@@ -173,6 +200,7 @@ export function DashboardView({
         entries={purchases}
         names={names}
         categories={byId}
+        sorting={sorting}
         today={today}
         onSelect={setEditing}
         emptyText={filter !== null ? 'No purchases in this category yet this period.' : undefined}

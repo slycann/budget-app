@@ -5,7 +5,7 @@ A shared monthly budget that updates in real time for everyone in the household.
 ## Setup (one time, about 5 minutes)
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com) (the free tier is enough). Pick a region near you and save the database password somewhere safe.
-2. **Create the database.** In the dashboard, open **SQL Editor → New query**, paste the whole of [`supabase/migrations/20261130000000_init.sql`](supabase/migrations/20261130000000_init.sql), and click **Run**.
+2. **Create the database.** In the dashboard, open **SQL Editor → New query**, paste the whole of [`supabase/migrations/20261130000000_init.sql`](supabase/migrations/20261130000000_init.sql), and click **Run**. Then do the same for each later file in [`supabase/migrations`](supabase/migrations), oldest first.
 3. **Allow sign-in links back to the app.** Go to **Authentication → URL Configuration**:
    - Site URL: `http://localhost:5173`
    - Redirect URLs: add `http://localhost:5173/**` (add your deployed URL here later too)
@@ -54,6 +54,15 @@ The person who created the budget (the owner) taps **👥** on the dashboard, th
 - Supabase redirect list (**Authentication → URL Configuration**): `https://slycann.github.io/budget-app/**`, which covers both sites.
 - Supabase passkeys, for Face ID (**Authentication → Passkeys**): turned on, with relying party ID `slycann.github.io` and origin `https://slycann.github.io`, which covers both sites. Passkeys are tied to that domain, so Face ID doesn't work on `localhost`; use the PIN there.
 - Supabase password rules (**Authentication → Providers → Email**, or **Sign In / Providers**): minimum length 6 with no required character types, so a 6-digit PIN is accepted.
+
+## Automatic categories with AI
+
+When a note matches none of the household's rules and none of the built-in keywords, the app saves the purchase right away and then asks the [`categorize` Edge Function](supabase/functions/categorize/index.ts) to pick a category. The function sends just that note and the household's category names to Claude Haiku 5.5, fills in the category (everyone sees it through Realtime), and saves a phrase from the note as a rule marked "Learned automatically", so the same kind of purchase is categorized instantly next time. Choosing a category yourself, or "No category", skips the AI.
+
+- **API key:** the function needs an Anthropic API key, stored as a Supabase secret so it never reaches the browser. Create a key at [console.anthropic.com](https://console.anthropic.com), then in the Supabase dashboard open **Edge Functions → Secrets** and add `ANTHROPIC_API_KEY`. Until it's set, unrecognized purchases simply stay without a category.
+- **Limit:** at most 100 AI calls per budget per day (UTC), counted by `claim_ai_call()` in [the Phase 5 migration](supabase/migrations/20261130200000_ai_categorize.sql). Each call costs a tiny fraction of a cent, and every answer becomes a rule, so calls get rarer over time.
+- **Deploying changes:** the function lives in `supabase/functions/categorize`. Redeploy it with `supabase functions deploy categorize` (keep JWT verification on). It runs as the signed-in person, so row-level security applies to everything it reads and writes.
+- **Privacy:** notes the app doesn't recognize are sent to Anthropic's API. Mention this to the people you share the budget with; the Rules tab under 🏷️ says so too.
 
 ## Versions and releases
 

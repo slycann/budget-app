@@ -15,6 +15,8 @@ export interface CategoryActions {
   deleteRule: (keyword: string) => Promise<void>;
   /** Counts a use of a rule. Best effort: failures are ignored. */
   recordRuleHit: (keyword: string) => void;
+  /** Adds a rule that was saved elsewhere (by the AI step) to the list on this device. */
+  rememberRule: (rule: CategoryRule) => void;
 }
 
 function upsertCategory(list: Category[], category: Category): Category[] {
@@ -162,5 +164,9 @@ export function useCategories(householdId: string): { categories: Category[]; ru
     [householdId],
   );
 
-  return { categories, rules, addCategory, updateCategory, deleteCategory, saveRule, deleteRule, recordRuleHit };
+  const rememberRule = useCallback((rule: CategoryRule) => {
+    setRules((list) => [...list.filter((r) => r.keyword !== rule.keyword), rule]);
+  }, []);
+
+  return { categories, rules, addCategory, updateCategory, deleteCategory, saveRule, deleteRule, recordRuleHit, rememberRule };
 }

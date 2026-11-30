@@ -235,6 +235,11 @@ function RulesTab({ categories, rules, actions }: Pick<Props, 'categories' | 'ru
         Notes that contain one of these phrases get its category automatically. Your rules come before the app's built-in
         list.
       </p>
+      <p className="text-sm text-stone-600">
+        When neither recognizes a note, the app sends just that note to Anthropic's Claude to pick a category, and
+        usually adds a rule for it (marked "Learned automatically") so next time it's instant. Pick a category yourself,
+        or "No category", to skip that.
+      </p>
       {sorted.length === 0 ? (
         <p className="rounded-xl border border-dashed border-stone-300 p-4 text-center text-sm text-stone-500">
           No rules yet. When you change an entry's category, the app offers to remember it.

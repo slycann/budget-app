@@ -293,7 +293,7 @@ Keep `money`, `periods`, `totals` and `categorize` as pure functions with unit t
 
 Each phase ends with something usable. The "Done when" line is the check that the phase works.
 
-**Versions:** each release to production gets the next minor version (0.2.0, 0.3.0, …), however many phases it includes. Work collects on `dev` until you decide to release. Fixes between feature releases get patch versions (0.2.1). After the Phase 6 polish, 1.0.0. Phase 1 shipped as 0.1.0; Phases 2, 3 and 4 are on dev for 0.2.0. The live status is in [CHANGELOG.md](CHANGELOG.md), and README → "Versions and releases" explains how a release works.
+**Versions:** each release to production gets the next minor version (0.2.0, 0.3.0, …), however many phases it includes. Work collects on `dev` until you decide to release. Fixes between feature releases get patch versions (0.2.1). After the Phase 6 polish, 1.0.0. Phase 1 shipped as 0.1.0; Phases 2–5 and PIN / Face ID sign-in are on dev for 0.2.0. The live status is in [CHANGELOG.md](CHANGELOG.md), and README → "Versions and releases" explains how a release works.
 
 **Phase 0: Setup**
 - Vite + React + TS + Tailwind, git repo, Supabase project and CLI (`supabase init`), env vars for the project URL and publishable/anon key

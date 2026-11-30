@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DashboardView, type BudgetActions } from '../components/DashboardView';
 import { ToastStack } from '../components/ToastStack';
 import type { CategoryActions } from '../hooks/useCategories';
 import { useToasts } from '../hooks/useToasts';
 import { categoryNameError, DEFAULT_CATEGORIES, nextCategoryColor, sortCategories } from '../lib/categories';
-import { categorize } from '../lib/categorize';
+import { categorize, normalizeNote } from '../lib/categorize';
 import { removeById, upsertById } from '../lib/entryList';
 import type { BudgetPeriod, Category, CategoryRule, Entry, EntryStatus } from '../lib/types';
 
@@ -24,6 +24,9 @@ const CATEGORIES: Category[] = sortCategories(
 
 let seq = 0;
 const nextId = (prefix: string) => `${prefix}-${++seq}`;
+
+// Stand-in for the AI step (the real one asks Claude): a few words it "knows", else Other.
+const FAKE_AI: Record<string, string> = { yarn: 'Shopping', michaels: 'Shopping', party: 'Entertainment', mia: 'Gifts' };
 
 function entry(status: EntryStatus, amount: number, date: string, note: string, by = 'a', planned: number | null = null): Entry {
   const suggestion = categorize(note, [], CATEGORIES);
@@ -64,6 +67,11 @@ export default function Preview() {
   const [rules, setRules] = useState<CategoryRule[]>([]);
   const { toasts, push, dismiss } = useToasts();
   const now = () => new Date().toISOString();
+  // The fake AI step runs after a delay, so it reads the latest entries and categories from here.
+  const latest = useRef({ entries, categories });
+  useEffect(() => {
+    latest.current = { entries, categories };
+  });
 
   const budget: BudgetActions = {
     addEntry: async (input) => {
@@ -77,6 +85,22 @@ export default function Preview() {
         updated_at: now(),
       };
       setEntries((list) => upsertById(list, created));
+      return created;
+    },
+    categorizeWithAi: async (id) => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const entry = latest.current.entries.find((e) => e.id === id);
+      if (!entry || entry.category_id) return { entry: null, rule: null };
+      const word = normalizeNote(entry.note).split(' ').find((w) => w in FAKE_AI);
+      const name = word ? FAKE_AI[word] : 'Other';
+      const category = latest.current.categories.find((c) => c.name === name && !c.archived);
+      if (!category) return { entry: null, rule: null };
+      const updated: Entry = { ...entry, category_id: category.id, category_source: 'ai', updated_at: now() };
+      setEntries((list) => upsertById(list, updated));
+      const rule: CategoryRule | null = word
+        ? { household_id: 'h', keyword: word, category_id: category.id, source: 'ai', hits: 0, updated_at: now() }
+        : null;
+      return { entry: updated, rule };
     },
     updateEntry: async (id, patch) => {
       const current = entries.find((e) => e.id === id);
@@ -121,6 +145,7 @@ export default function Preview() {
     },
     deleteRule: async (keyword) => setRules((list) => list.filter((r) => r.keyword !== keyword)),
     recordRuleHit: (keyword) => setRules((list) => list.map((r) => (r.keyword === keyword ? { ...r, hits: r.hits + 1 } : r))),
+    rememberRule: (rule) => setRules((list) => [...list.filter((r) => r.keyword !== rule.keyword), rule]),
   };
 
   return (

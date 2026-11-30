@@ -14,8 +14,12 @@ interface Props {
   categories: Category[];
   /** The automatic category for a note, if anything recognizes it. */
   suggest: (note: string) => Suggestion | null;
-  /** Gets the entry plus the suggestion that was on screen, so a manual change can be learned. */
-  onAdd: (entry: NewEntry, suggestion: Suggestion | null) => Promise<void>;
+  /**
+   * Gets the entry plus the suggestion that was on screen, so a manual change can be learned.
+   * askAi is true when nothing recognized the note and nobody chose a category (not even
+   * "No category"), so the AI step should try.
+   */
+  onAdd: (entry: NewEntry, suggestion: Suggestion | null, askAi: boolean) => Promise<void>;
 }
 
 /** Amount + note in one row, so logging a purchase (or a cost you expect) takes a few seconds. */
@@ -70,6 +74,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd }: Props) {
           category_source: picked !== undefined ? (picked ? 'manual' : null) : (suggestion?.source ?? null),
         },
         suggestion,
+        picked === undefined && !suggestion,
       );
       setAmount('');
       setNote('');

@@ -10,6 +10,8 @@ interface Props {
   upcoming: Entry[];
   names: Map<string, string>;
   categories: ReadonlyMap<string, Category>;
+  /** Entries the AI step is categorizing right now. */
+  sorting?: ReadonlySet<string>;
   onMarkSpent: (entry: Entry) => void;
   onSelect: (entry: Entry) => void;
 }
@@ -18,7 +20,7 @@ interface Props {
  * Costs you expect to pay. Past-due ones come first and ask "did these happen?": mark one
  * spent, or tap it to move the date or delete it.
  */
-export function PlannedList({ overdue, upcoming, names, categories, onMarkSpent, onSelect }: Props) {
+export function PlannedList({ overdue, upcoming, names, categories, sorting, onMarkSpent, onSelect }: Props) {
   if (!overdue.length && !upcoming.length) return null;
   const total = (list: Entry[]) => list.reduce((sum, e) => sum + e.amount_cents, 0);
 
@@ -30,7 +32,7 @@ export function PlannedList({ overdue, upcoming, names, categories, onMarkSpent,
             <span>Did these happen?</span>
             <span className="tabular-nums">{formatMoney(total(overdue))}</span>
           </h2>
-          <Rows entries={overdue} names={names} categories={categories} onMarkSpent={onMarkSpent} onSelect={onSelect} overdue />
+          <Rows entries={overdue} names={names} categories={categories} sorting={sorting} onMarkSpent={onMarkSpent} onSelect={onSelect} overdue />
         </div>
       )}
       {upcoming.length > 0 && (
@@ -39,7 +41,7 @@ export function PlannedList({ overdue, upcoming, names, categories, onMarkSpent,
             <span>Planned</span>
             <span className="tabular-nums">{formatMoney(total(upcoming))}</span>
           </h2>
-          <Rows entries={upcoming} names={names} categories={categories} onMarkSpent={onMarkSpent} onSelect={onSelect} />
+          <Rows entries={upcoming} names={names} categories={categories} sorting={sorting} onMarkSpent={onMarkSpent} onSelect={onSelect} />
         </div>
       )}
     </section>
@@ -50,6 +52,7 @@ function Rows({
   entries,
   names,
   categories,
+  sorting,
   onMarkSpent,
   onSelect,
   overdue = false,
@@ -70,7 +73,7 @@ function Rows({
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{entry.note}</span>
                 <span className={cls('block truncate text-xs', overdue ? 'text-amber-700' : 'text-stone-500')}>
-                  {category ? `${when} · ${categoryText(category)}` : when}
+                  {category ? `${when} · ${categoryText(category)}` : sorting?.has(entry.id) ? `${when} · Sorting…` : when}
                 </span>
               </span>
               <span className="font-medium tabular-nums">{formatMoney(entry.amount_cents)}</span>

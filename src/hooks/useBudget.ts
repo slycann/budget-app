@@ -36,12 +36,13 @@ export function useBudget(householdId: string, { userId, onOthersAdd }: Options)
       return;
     }
     const p = current.data as BudgetPeriod;
+    // Everything in this period, plus planned costs from earlier periods that never got
+    // resolved, so they show up under "Did these happen?" instead of silently disappearing.
     const rows = await supabase
       .from('entries')
       .select('*')
       .eq('household_id', householdId)
-      .gte('date', p.start_date)
-      .lte('date', p.end_date);
+      .or(`and(date.gte.${p.start_date},date.lte.${p.end_date}),and(status.eq.planned,date.lt.${p.start_date})`);
     if (rows.error) {
       setError(rows.error.message);
       return;

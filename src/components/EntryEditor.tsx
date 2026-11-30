@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { centsToInput, parseMoney } from '../lib/money';
-import { inPeriod } from '../lib/totals';
 import type { BudgetPeriod, Entry, EntryPatch } from '../lib/types';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from '../lib/ui';
 import { Sheet } from './Sheet';
@@ -14,6 +13,7 @@ interface Props {
 }
 
 export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props) {
+  const planned = entry.status === 'planned';
   const [amount, setAmount] = useState(centsToInput(entry.amount_cents));
   const [refund, setRefund] = useState(entry.amount_cents < 0);
   const [note, setNote] = useState(entry.note);
@@ -54,7 +54,7 @@ export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props)
   }
 
   return (
-    <Sheet title="Edit purchase" onClose={onClose}>
+    <Sheet title={planned ? 'Edit planned cost' : 'Edit purchase'} onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -74,20 +74,25 @@ export function EntryEditor({ entry, period, onSave, onDelete, onClose }: Props)
             />
           </div>
         </label>
-        <label className="flex items-center gap-2 text-sm text-stone-700">
-          <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} className="size-4 accent-emerald-600" />
-          This is a refund (adds money back)
-        </label>
+        {!planned && (
+          <label className="flex items-center gap-2 text-sm text-stone-700">
+            <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} className="size-4 accent-emerald-600" />
+            This is a refund (adds money back)
+          </label>
+        )}
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-stone-700">Note</span>
           <input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-stone-700">Date</span>
+          <span className="text-sm font-medium text-stone-700">{planned ? 'Expected date' : 'Date'}</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value || entry.date)} className={inputClass} />
         </label>
-        {!inPeriod(date, period) && (
-          <p className="text-sm text-amber-700">This date is outside the current budget period, so it won't count here.</p>
+        {date > period.end_date && (
+          <p className="text-sm text-amber-700">This is after the current period, so it will count toward a later month.</p>
+        )}
+        {date < period.start_date && !planned && (
+          <p className="text-sm text-amber-700">This date is before the current budget period, so it won't count here.</p>
         )}
 
         {error && <p className="text-sm text-red-600">{error}</p>}

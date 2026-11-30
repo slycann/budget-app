@@ -44,7 +44,7 @@ The person who created the budget (the owner) taps **👥** on the dashboard, th
 
 ## Versions and releases
 
-Every production release has a version number, `MAJOR.MINOR.PATCH`. Until the app is ready for everyday use (1.0.0), MINOR goes up for each batch of new features, roughly one phase of [PLAN.md](PLAN.md), and PATCH goes up for fixes only.
+Every production release has a version number, `MAJOR.MINOR.PATCH`. Until the app is ready for everyday use (1.0.0), MINOR goes up with each release that adds features, however many phases of [PLAN.md](PLAN.md) it includes, and PATCH goes up for releases that only fix things. The version on `dev` is always the next release.
 
 **Seeing where things stand:**
 

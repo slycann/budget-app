@@ -4,13 +4,19 @@ Every production release of the Budget app, newest first.
 
 - The section marked **Unreleased** is on the dev site only (https://slycann.github.io/budget-app/dev/).
 - Each dated section is a version that went to production (https://slycann.github.io/budget-app/).
-- Versions are `MAJOR.MINOR.PATCH`. Until 1.0, MINOR goes up for each batch of new features (roughly one phase of [PLAN.md](PLAN.md)) and PATCH for fixes only.
+- Versions are `MAJOR.MINOR.PATCH`. Until 1.0, MINOR goes up with each release that adds features, however many phases of [PLAN.md](PLAN.md) it includes, and PATCH for releases that only fix things.
 
 Run `npm run status` for a quick summary of where things stand.
 
 ## 0.2.0 — Unreleased (on dev)
 
+Sharing (Phase 2) and planned costs (Phase 3).
+
 ### Added
+- Planned costs: switch the add form to **Planned** for costs you know are coming, like dinner with friends in two weeks. They're listed soonest first, and once anything is planned the headline becomes **Available after planned costs**, with what's remaining underneath.
+- **Mark spent** turns a planned cost into a purchase with what it actually cost. If the amount changed, the purchase list shows the original estimate under it.
+- "Did these happen?" lists planned costs whose date has passed, including ones from earlier months, so none disappear unresolved.
+- The progress bar shows spending in green and planned costs as amber stripes, and the daily allowance accounts for planned costs.
 - Invite links: the owner taps 👥, then **Create invite link**, and sends the link. Each link works once and expires after 7 days.
 - Join page for invite links. It shows which budget you're joining, asks for the name others will see, and gives a clear message for used, expired or invalid links.
 - Members panel (👥) listing everyone in the budget.

@@ -37,7 +37,12 @@ export function EntryList({ entries, names, today, onSelect }: Props) {
                   className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-stone-50"
                 >
                   <MemberBadge name={names.get(entry.created_by)} />
-                  <span className="min-w-0 flex-1 truncate">{entry.note}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{entry.note}</span>
+                    {entry.planned_amount_cents !== null && entry.planned_amount_cents !== entry.amount_cents && (
+                      <span className="block text-xs text-stone-500">Planned {formatMoney(entry.planned_amount_cents)}</span>
+                    )}
+                  </span>
                   <span className={cls('font-medium tabular-nums', entry.amount_cents < 0 && 'text-emerald-700')}>
                     {entry.amount_cents < 0 ? `+${formatMoney(-entry.amount_cents)}` : formatMoney(entry.amount_cents)}
                   </span>

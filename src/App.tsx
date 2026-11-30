@@ -3,10 +3,12 @@ import { SessionProvider } from './auth/SessionProvider';
 import { useSession } from './auth/sessionContext';
 import { FullScreenMessage } from './components/FullScreenMessage';
 import { isConfigured } from './lib/supabase';
+import { appEnv } from './lib/version';
 import Home from './pages/Home';
 import Join from './pages/Join';
 import Login from './pages/Login';
 import NotConfigured from './pages/NotConfigured';
+import Preview from './pages/Preview';
 
 export default function App() {
   if (!isConfigured) return <NotConfigured />;
@@ -14,6 +16,7 @@ export default function App() {
   return (
     <SessionProvider>
       <Routes>
+        {appEnv !== 'production' && <Route path="/preview" element={<Preview />} />}
         <Route path="/join/:token" element={<JoinRoute />} />
         <Route path="*" element={<Gate />} />
       </Routes>

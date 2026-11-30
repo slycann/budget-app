@@ -61,4 +61,6 @@ export interface NewEntry {
   date: ISODate;
 }
 
-export type EntryPatch = Partial<Pick<Entry, 'amount_cents' | 'note' | 'date' | 'status' | 'category_id'>>;
+export type EntryPatch = Partial<
+  Pick<Entry, 'amount_cents' | 'planned_amount_cents' | 'note' | 'date' | 'status' | 'category_id'>
+>;

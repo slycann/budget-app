@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
+import { formatShortDate } from '../lib/dates';
 import { parseMoney } from '../lib/money';
-import { inPeriod } from '../lib/totals';
-import type { BudgetPeriod, NewEntry } from '../lib/types';
-import { card, inputClass, primaryButton } from '../lib/ui';
+import { defaultPlannedDate } from '../lib/planned';
+import type { BudgetPeriod, EntryStatus, NewEntry } from '../lib/types';
+import { card, cls, inputClass, primaryButton } from '../lib/ui';
 
 interface Props {
   today: string;
@@ -10,8 +11,9 @@ interface Props {
   onAdd: (entry: NewEntry) => Promise<void>;
 }
 
-/** Amount + note in one row, so logging a purchase takes a few seconds. */
+/** Amount + note in one row, so logging a purchase (or a cost you expect) takes a few seconds. */
 export function QuickAdd({ today, period, onAdd }: Props) {
+  const [status, setStatus] = useState<EntryStatus>('spent');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(today);
@@ -19,6 +21,15 @@ export function QuickAdd({ today, period, onAdd }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  const planned = status === 'planned';
+
+  function switchTo(next: EntryStatus) {
+    setStatus(next);
+    // Swap the default date, unless someone already picked one.
+    if (next === 'planned' && date === today) setDate(defaultPlannedDate(period, today));
+    if (next === 'spent' && date === defaultPlannedDate(period, today)) setDate(today);
+    if (next === 'planned') setRefund(false);
+  }
 
   async function submit() {
     const cents = parseMoney(amount);
@@ -27,16 +38,16 @@ export function QuickAdd({ today, period, onAdd }: Props) {
       return;
     }
     if (!note.trim()) {
-      setError('Add a short note, like "Trader Joe\'s"');
+      setError(planned ? 'Add a short note, like "Dinner with Sam"' : 'Add a short note, like "Trader Joe\'s"');
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await onAdd({ status: 'spent', amount_cents: refund ? -cents : cents, note: note.trim(), date });
+      await onAdd({ status, amount_cents: refund ? -cents : cents, note: note.trim(), date });
       setAmount('');
       setNote('');
-      setDate(today);
+      setDate(planned ? defaultPlannedDate(period, today) : today);
       setRefund(false);
       amountRef.current?.focus();
     } catch (e) {
@@ -54,6 +65,24 @@ export function QuickAdd({ today, period, onAdd }: Props) {
         void submit();
       }}
     >
+      <div role="radiogroup" aria-label="Kind of entry" className="grid grid-cols-2 rounded-xl bg-stone-100 p-1 text-sm font-medium">
+        {(['spent', 'planned'] as const).map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            role="radio"
+            aria-checked={status === kind}
+            onClick={() => switchTo(kind)}
+            className={cls(
+              'rounded-lg py-1.5 transition',
+              status === kind ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800',
+            )}
+          >
+            {kind === 'spent' ? 'Spent' : 'Planned'}
+          </button>
+        ))}
+      </div>
+
       <div className="flex gap-2">
         <div className="relative w-28 shrink-0">
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">$</span>
@@ -69,33 +98,52 @@ export function QuickAdd({ today, period, onAdd }: Props) {
         </div>
         <input
           aria-label="Note"
-          placeholder="What was it?"
+          placeholder={planned ? 'What is it for?' : 'What was it?'}
           maxLength={200}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           className={inputClass}
         />
-        <button type="submit" disabled={busy} className={`${primaryButton} shrink-0 px-3.5`} aria-label="Add purchase">
+        <button
+          type="submit"
+          disabled={busy}
+          className={`${primaryButton} shrink-0 px-3.5`}
+          aria-label={planned ? 'Add planned cost' : 'Add purchase'}
+        >
           {busy ? '…' : 'Add'}
         </button>
       </div>
 
       <div className="flex items-center justify-between gap-3 text-sm text-stone-600">
-        <input
-          type="date"
-          aria-label="Date"
-          value={date}
-          onChange={(e) => setDate(e.target.value || today)}
-          className="rounded-lg border border-stone-200 px-2 py-1 text-sm"
-        />
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} className="size-4 accent-emerald-600" />
-          Refund
+          <span>{planned ? 'Expected' : 'Date'}</span>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value || today)}
+            className="rounded-lg border border-stone-200 px-2 py-1 text-sm"
+          />
         </label>
+        {!planned && (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={refund}
+              onChange={(e) => setRefund(e.target.checked)}
+              className="size-4 accent-emerald-600"
+            />
+            Refund
+          </label>
+        )}
       </div>
 
-      {!inPeriod(date, period) && (
-        <p className="text-sm text-amber-700">This date is outside the current budget period, so it won't count here.</p>
+      {date > period.end_date && (
+        <p className="text-sm text-amber-700">
+          This is after {formatShortDate(period.end_date)}, so it will count toward a later month, not this one.
+        </p>
+      )}
+      {date < period.start_date && !planned && (
+        <p className="text-sm text-amber-700">This date is before the current budget period, so it won't count here.</p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
     </form>

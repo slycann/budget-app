@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { EntryEditor } from '../components/EntryEditor';
 import { EntryList } from '../components/EntryList';
 import { FullScreenMessage } from '../components/FullScreenMessage';
+import { MarkSpentSheet } from '../components/MarkSpentSheet';
 import { MembersSheet } from '../components/MembersSheet';
+import { PlannedList } from '../components/PlannedList';
 import { QuickAdd } from '../components/QuickAdd';
 import { SummaryCard } from '../components/SummaryCard';
 import { ToastStack } from '../components/ToastStack';
@@ -11,6 +13,7 @@ import { useBudget } from '../hooks/useBudget';
 import { useToasts } from '../hooks/useToasts';
 import { periodLabel, todayIn } from '../lib/dates';
 import { othersAddedText } from '../lib/notifications';
+import { markSpentPatch, plannedGroups } from '../lib/planned';
 import { supabase } from '../lib/supabase';
 import { computeTotals, inPeriod } from '../lib/totals';
 import type { Entry, Household, Member } from '../lib/types';
@@ -29,6 +32,7 @@ export default function Dashboard({ household, members, userId }: Props) {
     onOthersAdd: (entry) => pushToast(othersAddedText(names.get(entry.created_by), entry)),
   });
   const [editing, setEditing] = useState<Entry | null>(null);
+  const [markingSpent, setMarkingSpent] = useState<Entry | null>(null);
   const [showMembers, setShowMembers] = useState(false);
 
   if (!budget.period) {
@@ -45,6 +49,7 @@ export default function Dashboard({ household, members, userId }: Props) {
   const today = todayIn(household.timezone);
   const totals = computeTotals(period, budget.entries, today);
   const purchases = budget.entries.filter((e) => e.status === 'spent' && inPeriod(e.date, period));
+  const { overdue, upcoming } = plannedGroups(budget.entries, period, today);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pb-16 pt-6">
@@ -74,6 +79,7 @@ export default function Dashboard({ household, members, userId }: Props) {
 
       <SummaryCard totals={totals} onSaveBudget={budget.setBudgetAmount} />
       <QuickAdd today={today} period={period} onAdd={budget.addEntry} />
+      <PlannedList overdue={overdue} upcoming={upcoming} names={names} onMarkSpent={setMarkingSpent} onSelect={setEditing} />
       <EntryList entries={purchases} names={names} today={today} onSelect={setEditing} />
       <VersionTag />
 
@@ -84,6 +90,14 @@ export default function Dashboard({ household, members, userId }: Props) {
           onSave={(patch) => budget.updateEntry(editing.id, patch)}
           onDelete={() => budget.deleteEntry(editing.id)}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {markingSpent && (
+        <MarkSpentSheet
+          entry={markingSpent}
+          today={today}
+          onConfirm={(cents, date) => budget.updateEntry(markingSpent.id, markSpentPatch(markingSpent, cents, date))}
+          onClose={() => setMarkingSpent(null)}
         />
       )}
       {showMembers && (

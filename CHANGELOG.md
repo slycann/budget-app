@@ -8,6 +8,10 @@ Every production release of the Budget app, newest first.
 
 Run `npm run status` for a quick summary of where things stand.
 
+## 0.3.0 — Unreleased (on dev)
+
+Nothing yet.
+
 ## 0.2.0 — 2026-11-30
 
 Sharing (Phase 2), planned costs (Phase 3), categories (Phase 4), automatic categories with AI (Phase 5), and signing in with a PIN or Face ID.

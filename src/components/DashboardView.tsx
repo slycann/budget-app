@@ -1,9 +1,12 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CategoryActions } from '../hooks/useCategories';
 import { categoryBreakdown, categoryKey, categoryText, UNCATEGORIZED } from '../lib/categories';
 import { categorize, type Suggestion } from '../lib/categorize';
+import { formatShortDate, periodLabel } from '../lib/dates';
+import { isSaved, type PeriodNav } from '../lib/periods';
 import { markSpentPatch, plannedGroups } from '../lib/planned';
 import { computeTotals, inPeriod } from '../lib/totals';
+import { secondaryButton } from '../lib/ui';
 import type {
   AiCategorizeResult,
   BudgetPeriod,
@@ -19,9 +22,11 @@ import { CategoryBreakdown } from './CategoryBreakdown';
 import { EntryEditor } from './EntryEditor';
 import { EntryList } from './EntryList';
 import { MarkSpentSheet } from './MarkSpentSheet';
+import { PeriodSwitcher } from './PeriodSwitcher';
 import { PlannedList } from './PlannedList';
 import { QuickAdd } from './QuickAdd';
 import { RulePrompt } from './RulePrompt';
+import { PeriodSkeleton } from './Skeleton';
 import { SummaryCard } from './SummaryCard';
 import { VersionTag } from './VersionTag';
 
@@ -32,15 +37,24 @@ export interface BudgetActions {
   categorizeWithAi: (id: string) => Promise<AiCategorizeResult>;
   updateEntry: (id: string, patch: EntryPatch) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
-  setBudgetAmount: (cents: number) => Promise<void>;
+  /** Saving next month's budget before anyone has saved that period creates it. */
+  setBudgetAmount: (period: BudgetPeriod, cents: number) => Promise<void>;
 }
 
 interface Props {
-  title: string;
   subtitle: string;
-  /** Extra header buttons (members, sign out). */
+  /** Extra header buttons (members, settings). */
   headerActions?: ReactNode;
-  period: BudgetPeriod;
+  /** Today's period. */
+  current: BudgetPeriod;
+  /** The period on screen and its neighbours (lib/periods.ts → periodNav). */
+  nav: PeriodNav;
+  /** null = back to the current period. */
+  onNavigate: (period: BudgetPeriod | null) => void;
+  /** False while the entries for the period on screen are still loading. */
+  loaded?: boolean;
+  /** Set when loading the period on screen failed: shows "Try again" instead of placeholders. */
+  onRetry?: () => void;
   entries: Entry[];
   today: string;
   names: Map<string, string>;
@@ -48,7 +62,7 @@ interface Props {
   rules: CategoryRule[];
   budget: BudgetActions;
   categoryActions: CategoryActions;
-  toast: (text: string) => void;
+  toast: (text: string, kind?: 'info' | 'error') => void;
   /** Rendered at the end: sheets and toasts owned by the parent. */
   children?: ReactNode;
 }
@@ -58,10 +72,13 @@ interface Props {
  * dev-only /preview page feeds it made-up data kept in memory.
  */
 export function DashboardView({
-  title,
   subtitle,
   headerActions,
-  period,
+  current,
+  nav,
+  onNavigate,
+  loaded = true,
+  onRetry,
   entries,
   today,
   names,
@@ -79,20 +96,32 @@ export function DashboardView({
   const [chosenFilter, setFilter] = useState<string | null>(null);
   // Entries waiting on the AI step, shown as "Sorting…".
   const [sorting, setSorting] = useState<ReadonlySet<string>>(() => new Set());
+  const toldAboutAiLimit = useRef(false);
 
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   // If someone deletes the category being shown, go back to showing everything.
   const filter = chosenFilter && chosenFilter !== UNCATEGORIZED && !byId.has(chosenFilter) ? null : chosenFilter;
   const suggest = useCallback((note: string) => categorize(note, rules, categories), [rules, categories]);
 
+  const period = nav.viewed;
+  const kind = nav.kind;
   const totals = computeTotals(period, entries, today);
-  const { overdue, upcoming } = plannedGroups(entries, period, today);
+  // Planned costs left over from earlier periods show up under the current one only.
+  const { overdue, upcoming } = plannedGroups(entries, period, today, kind === 'current');
   const breakdown = categoryBreakdown(entries, period, byId);
   const purchases = entries.filter(
     (e) => e.status === 'spent' && inPeriod(e.date, period) && (filter === null || categoryKey(e, byId) === filter),
   );
   const filterCategory = filter ? byId.get(filter) : undefined;
   const promptCategory = rulePrompt ? byId.get(rulePrompt.categoryId) : undefined;
+  const emptyText =
+    filter !== null
+      ? 'No purchases in this category in this period.'
+      : kind === 'past'
+        ? 'Nothing was spent in this period.'
+        : kind === 'future'
+          ? `Nothing spent yet. This period starts ${formatShortDate(period.start_date)}.`
+          : undefined;
 
   /**
    * After a save: count a use of the rule that picked the category, or, if someone picked a
@@ -123,7 +152,14 @@ export function DashboardView({
       const { rule } = await budget.categorizeWithAi(id);
       if (rule) categoryActions.rememberRule(rule);
     } catch (e) {
-      console.warn('Automatic category failed:', e instanceof Error ? e.message : e);
+      // The daily limit is worth saying once. Other failures (no API key yet, network) aren't:
+      // the entry just shows without a category.
+      if (e instanceof Error && e.name === 'AiLimitError') {
+        if (!toldAboutAiLimit.current) toast(e.message);
+        toldAboutAiLimit.current = true;
+      } else {
+        console.warn('Automatic category failed:', e instanceof Error ? e.message : e);
+      }
     } finally {
       setSorting((ids) => {
         const next = new Set(ids);
@@ -140,13 +176,10 @@ export function DashboardView({
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pb-16 pt-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold">{title}</h1>
-          <p className="text-sm text-stone-500">{subtitle}</p>
-        </div>
-        <div className="flex items-center gap-1">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 pt-[max(1.25rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(4rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+      <header className="flex items-center justify-between gap-3">
+        <p className="min-w-0 text-sm font-medium text-stone-500">{subtitle}</p>
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={() => setShowCategories(true)}
@@ -159,52 +192,84 @@ export function DashboardView({
           {headerActions}
         </div>
       </header>
+      <PeriodSwitcher {...nav} current={current} onNavigate={onNavigate} />
 
-      <SummaryCard totals={totals} onSaveBudget={budget.setBudgetAmount} />
-      <QuickAdd today={today} period={period} categories={categories} suggest={suggest} onAdd={addEntry} />
-      {rulePrompt && promptCategory && (
-        <RulePrompt
-          // A new correction replaces the old prompt, phrase and all.
-          key={`${rulePrompt.note}|${rulePrompt.categoryId}`}
-          note={rulePrompt.note}
-          category={promptCategory}
-          onSave={(keyword) => saveRule(keyword, promptCategory)}
-          onDismiss={() => setRulePrompt(null)}
-        />
-      )}
-      <PlannedList
-        overdue={overdue}
-        upcoming={upcoming}
-        names={names}
-        categories={byId}
-        sorting={sorting}
-        onMarkSpent={setMarkingSpent}
-        onSelect={setEditing}
-      />
-      <CategoryBreakdown rows={breakdown} categories={byId} selected={filter} onSelect={setFilter} />
-      {filter !== null && (
-        <div className="-mb-2 flex items-center justify-between gap-2 px-1 text-sm">
-          <span className="truncate text-stone-600">
-            Purchases in <span className="font-medium">{filterCategory ? categoryText(filterCategory) : 'No category'}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setFilter(null)}
-            className="shrink-0 rounded-lg px-2 py-1 text-stone-500 hover:bg-stone-100 hover:text-stone-800"
-          >
-            Show all
+      {!loaded && onRetry ? (
+        <div className="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-600">
+          <p>Couldn't load {periodLabel(period.start_date, period.end_date)}.</p>
+          <button type="button" onClick={onRetry} className={`${secondaryButton} mt-3`}>
+            Try again
           </button>
         </div>
+      ) : !loaded ? (
+        <PeriodSkeleton />
+      ) : (
+        <>
+          <SummaryCard
+            totals={totals}
+            kind={kind}
+            budgetNote={
+              isSaved(period) ? undefined : `Same as ${periodLabel(current.start_date, current.end_date)} until someone changes it.`
+            }
+            onSaveBudget={(cents) => budget.setBudgetAmount(period, cents)}
+          />
+          {kind !== 'past' && (
+            <QuickAdd
+              // A fresh form per period, so the default date matches the period on screen.
+              key={period.start_date}
+              today={today}
+              period={period}
+              categories={categories}
+              suggest={suggest}
+              onAdd={addEntry}
+              plannedOnly={kind === 'future'}
+            />
+          )}
+          {rulePrompt && promptCategory && (
+            <RulePrompt
+              // A new correction replaces the old prompt, phrase and all.
+              key={`${rulePrompt.note}|${rulePrompt.categoryId}`}
+              note={rulePrompt.note}
+              category={promptCategory}
+              onSave={(keyword) => saveRule(keyword, promptCategory)}
+              onDismiss={() => setRulePrompt(null)}
+            />
+          )}
+          <PlannedList
+            overdue={overdue}
+            upcoming={upcoming}
+            names={names}
+            categories={byId}
+            sorting={sorting}
+            onMarkSpent={setMarkingSpent}
+            onSelect={setEditing}
+          />
+          <CategoryBreakdown rows={breakdown} categories={byId} selected={filter} onSelect={setFilter} />
+          {filter !== null && (
+            <div className="-mb-2 flex items-center justify-between gap-2 px-1 text-sm">
+              <span className="truncate text-stone-600">
+                Purchases in <span className="font-medium">{filterCategory ? categoryText(filterCategory) : 'No category'}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setFilter(null)}
+                className="shrink-0 rounded-lg px-2 py-1 text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+              >
+                Show all
+              </button>
+            </div>
+          )}
+          <EntryList
+            entries={purchases}
+            names={names}
+            categories={byId}
+            sorting={sorting}
+            today={today}
+            onSelect={setEditing}
+            emptyText={emptyText}
+          />
+        </>
       )}
-      <EntryList
-        entries={purchases}
-        names={names}
-        categories={byId}
-        sorting={sorting}
-        today={today}
-        onSelect={setEditing}
-        emptyText={filter !== null ? 'No purchases in this category yet this period.' : undefined}
-      />
       <VersionTag />
 
       {editing && (

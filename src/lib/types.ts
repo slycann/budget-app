@@ -38,13 +38,13 @@ export interface Category {
   archived: boolean;
 }
 
-/** A learned phrase → category mapping ("olive garden" → Dining Out). */
 /** What the categorize Edge Function returns: the entry it filled in and the rule it learned, if any. */
 export interface AiCategorizeResult {
   entry: Entry | null;
   rule: CategoryRule | null;
 }
 
+/** A learned phrase → category mapping ("olive garden" → Dining Out). */
 export interface CategoryRule {
   household_id: string;
   /** Normalized with normalizeNote(), e.g. 'olive garden'. */

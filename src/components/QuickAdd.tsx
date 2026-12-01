@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { categoryText } from '../lib/categories';
 import type { Suggestion } from '../lib/categorize';
-import { formatShortDate } from '../lib/dates';
+import { formatShortDate, periodLabel } from '../lib/dates';
 import { parseMoney } from '../lib/money';
 import { defaultPlannedDate } from '../lib/planned';
 import type { BudgetPeriod, Category, EntryStatus, NewEntry } from '../lib/types';
@@ -20,14 +20,16 @@ interface Props {
    * "No category"), so the AI step should try.
    */
   onAdd: (entry: NewEntry, suggestion: Suggestion | null, askAi: boolean) => Promise<void>;
+  /** Next month's view: only planned costs, dated in that period. */
+  plannedOnly?: boolean;
 }
 
 /** Amount + note in one row, so logging a purchase (or a cost you expect) takes a few seconds. */
-export function QuickAdd({ today, period, categories, suggest, onAdd }: Props) {
-  const [status, setStatus] = useState<EntryStatus>('spent');
+export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnly = false }: Props) {
+  const [status, setStatus] = useState<EntryStatus>(plannedOnly ? 'planned' : 'spent');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(plannedOnly ? defaultPlannedDate(period, today) : today);
   const [refund, setRefund] = useState(false);
   // undefined = use the automatic suggestion; null = "No category"; otherwise a category id.
   const [pickedId, setPicked] = useState<string | null | undefined>(undefined);
@@ -108,26 +110,30 @@ export function QuickAdd({ today, period, categories, suggest, onAdd }: Props) {
         void submit();
       }}
     >
-      <div role="radiogroup" aria-label="Kind of entry" className="grid grid-cols-2 rounded-xl bg-stone-100 p-1 text-sm font-medium">
-        {(['spent', 'planned'] as const).map((kind) => (
-          <button
-            key={kind}
-            type="button"
-            role="radio"
-            aria-checked={status === kind}
-            onClick={() => switchTo(kind)}
-            className={cls(
-              'rounded-lg py-1.5 transition',
-              status === kind ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800',
-            )}
-          >
-            {kind === 'spent' ? 'Spent' : 'Planned'}
-          </button>
-        ))}
-      </div>
+      {plannedOnly ? (
+        <p className="text-sm text-stone-600">Add a cost you expect in {periodLabel(period.start_date, period.end_date)}.</p>
+      ) : (
+        <div role="radiogroup" aria-label="Kind of entry" className="grid grid-cols-2 rounded-xl bg-stone-100 p-1 text-sm font-medium">
+          {(['spent', 'planned'] as const).map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              role="radio"
+              aria-checked={status === kind}
+              onClick={() => switchTo(kind)}
+              className={cls(
+                'rounded-lg py-1.5 transition',
+                status === kind ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800',
+              )}
+            >
+              {kind === 'spent' ? 'Spent' : 'Planned'}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="flex gap-2">
-        <div className="relative w-28 shrink-0">
+        <div className="relative w-24 shrink-0 min-[360px]:w-28">
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">$</span>
           <input
             ref={amountRef}
@@ -150,7 +156,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd }: Props) {
         <button
           type="submit"
           disabled={busy}
-          className={`${primaryButton} shrink-0 px-3.5`}
+          className={`${primaryButton} shrink-0 px-3 min-[360px]:px-3.5`}
           aria-label={planned ? 'Add planned cost' : 'Add purchase'}
         >
           {busy ? '…' : 'Add'}
@@ -183,7 +189,8 @@ export function QuickAdd({ today, period, categories, suggest, onAdd }: Props) {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value || today)}
-            className="rounded-lg border border-stone-200 px-2 py-1 text-sm"
+            // 16px text: smaller makes iPhone Safari zoom in when the field is tapped.
+            className="rounded-lg border border-stone-200 px-2 py-1 text-base"
           />
         </label>
         {!planned && (
@@ -204,8 +211,10 @@ export function QuickAdd({ today, period, categories, suggest, onAdd }: Props) {
           This is after {formatShortDate(period.end_date)}, so it will count toward a later month, not this one.
         </p>
       )}
-      {date < period.start_date && !planned && (
-        <p className="text-sm text-amber-700">This date is before the current budget period, so it won't count here.</p>
+      {date < period.start_date && (!planned || plannedOnly) && (
+        <p className="text-sm text-amber-700">
+          This is before {formatShortDate(period.start_date)}, so it will count toward an earlier period, not this one.
+        </p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
 

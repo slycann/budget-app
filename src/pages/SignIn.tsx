@@ -3,6 +3,7 @@ import type { AuthActions } from '../auth/authActions';
 import { AuthLayout, FaceIdButton, TextButton } from '../components/AuthLayout';
 import { MemberBadge } from '../components/MemberBadge';
 import { PinField } from '../components/PinField';
+import { isInstalled } from '../lib/install';
 import type { Person } from '../lib/people';
 import { PIN_LENGTH } from '../lib/pin';
 import { card, cls, inputClass, primaryButton } from '../lib/ui';
@@ -76,6 +77,12 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
           <p className="mt-1 text-sm text-stone-600">
             We sent a link to <span className="font-medium">{view.email}</span>. Open it on this device, then choose your PIN.
           </p>
+          {isInstalled() && (
+            // Links from email open in the browser, not in the app on the home screen.
+            <p className="mt-2 text-sm text-stone-600">
+              The link opens in your browser. Choose your PIN there, then come back to this app and sign in with it.
+            </p>
+          )}
         </div>
         <TextButton onClick={() => go(people.length ? { kind: 'people' } : { kind: 'email' })}>Back</TextButton>
       </AuthLayout>

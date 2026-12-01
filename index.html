@@ -2,9 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- vite.config.ts swaps in the icon set: prod for production, dev for the dev site. -->
+    <link rel="icon" type="image/svg+xml" href="/icons/__ICON_SET__/icon.svg" />
+    <link rel="apple-touch-icon" href="/icons/__ICON_SET__/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#fafaf9" />
+    <!-- Opened from the home screen, it runs full-screen like an app (the manifest says the same for Android). -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Budget</title>
     <script>
       // Safety net for deploys: if this page came from a cache and its script or stylesheet

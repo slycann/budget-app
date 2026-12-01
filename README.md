@@ -27,10 +27,29 @@ Each person has their own account, and everything they add is recorded under the
 
 - **First time:** enter your email and tap **Email me a sign-in link**. Opening the link confirms your email, and then you choose a 6-digit PIN.
 - **After that:** the app asks for your PIN, or Face ID, each time it opens, and again after 5 minutes in the background. Each device remembers who has used it, so you tap your name and enter your PIN. On a new device, enter your email and PIN.
-- **Face ID** (Touch ID on a Mac) is offered right after you choose a PIN, and can be turned on or off under **👥**. It uses a passkey, which Supabase supports in beta, so the PIN always works as a fallback.
-- **Forgot your PIN?** The sign-in and lock screens can email a link that leads straight to choosing a new PIN. You can also change it under **👥**.
+- **Face ID** (Touch ID on a Mac) is offered right after you choose a PIN, and can be turned on or off under **⚙️ Settings**. It uses a passkey, which Supabase supports in beta, so the PIN always works as a fallback.
+- **Forgot your PIN?** The sign-in and lock screens can email a link that leads straight to choosing a new PIN. You can also change it under **⚙️ Settings**.
 
 PINs are 6 digits because Supabase requires passwords of at least 6 characters; behind the scenes the PIN is your account's password, so Supabase checks it and slows down repeated wrong guesses. The list of names on the sign-in screen is stored only on that device, so the sign-in page shows nothing to someone who just has the link.
+
+## Installing it on your phone
+
+The app can live on your home screen and open full-screen like any other app. **⚙️ Settings** shows how on the device you're using:
+
+- **iPhone or iPad:** open the app in Safari, tap Share, then **Add to Home Screen**.
+- **Android:** in Chrome, tap ⋮, then **Install app**. On Chrome or Edge, Settings has an **Install the app** button instead.
+
+The installed app keeps a copy of itself on the phone, so it opens instantly and even opens offline (with a note that nothing saves until you're back online). When a new version is published, a **Reload** banner appears; it never reloads on its own, so nothing you're typing is lost.
+
+On iPhone, an app on the home screen has its own storage, separate from Safari. The first time you open it, sign in with your email and PIN, then turn on Face ID under ⚙️ Settings (it reuses the passkey you already have). Emailed links (first sign-in, forgotten PIN) always open in Safari: choose your PIN there, then sign in with it in the app.
+
+The dev site installs as a separate app called "Budget (dev)" with a dark icon, so you can keep both.
+
+## Past months, next month and spreadsheets
+
+- **‹ ›** beside the month step back through earlier months and one month ahead. A past month shows what was left over, its purchases and categories; you can still fix entries or its budget. Months nobody opened the app in are skipped.
+- **Next month** shows planned costs dated then and lets you add more. Its budget starts as a copy of this month's; change it to set next month's budget early.
+- **⚙️ Settings → Download a spreadsheet** saves the month on screen, or everything, as a CSV file for Excel, Numbers or Google Sheets. On a phone it opens the share sheet (Save to Files, AirDrop, email).
 
 ## Sharing a budget
 
@@ -102,10 +121,10 @@ Every production release has a version number, `MAJOR.MINOR.PATCH`. Until the ap
 
 ```
 src/
-  lib/          pure logic (money, dates, totals, categorize + keywords, PIN + lock rules) + Supabase client and row types
+  lib/          pure logic (money, dates, periods, totals, CSV, categorize + keywords, PIN + lock rules) + Supabase client and row types
   hooks/        useHousehold, useBudget, useCategories (data + realtime subscriptions)
   auth/         session, lock state and sign-in actions (PIN, Face ID, email link)
-  components/   DashboardView, SummaryCard, QuickAdd, EntryList, EntryEditor, CategoriesSheet, …
+  components/   DashboardView, PeriodSwitcher, SummaryCard, QuickAdd, EntryList, EntryEditor, SettingsSheet, …
   pages/        SignIn, LockScreen, SetPin, Onboarding, Join, Dashboard
 supabase/
   migrations/   database schema, access rules (RLS) and RPC functions

@@ -52,7 +52,11 @@ export function CategoryBreakdown({ rows, categories, selected, onSelect }: Prop
                     {category?.name ?? 'No category'}
                   </span>
                   {row.planned !== 0 && (
-                    <span className="shrink-0 text-xs text-stone-500 tabular-nums">+{formatMoney(row.planned)} planned</span>
+                    <span className="shrink-0 text-xs text-stone-500 tabular-nums">
+                      +{formatMoney(row.planned)}
+                      {/* On the narrowest phones the striped bar says "planned" and the name needs the room. */}
+                      <span className="hidden min-[360px]:inline"> planned</span>
+                    </span>
                   )}
                   <span className="shrink-0 font-medium tabular-nums">{formatMoney(row.spent)}</span>
                 </span>

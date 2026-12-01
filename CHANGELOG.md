@@ -10,7 +10,27 @@ Run `npm run status` for a quick summary of where things stand.
 
 ## 0.3.0 — Unreleased (on dev)
 
-Nothing yet.
+Polish (Phase 6): install it on your phone, look back at past months, plan next month, and download spreadsheets.
+
+### Added
+- Install the app on your home screen (⚙️ Settings shows how). It opens full-screen with its own icon, starts instantly, and even opens offline. When a new version is published, a **Reload** banner offers it; the app never reloads on its own. The dev site installs separately as "Budget (dev)" with a dark icon.
+- **‹ ›** beside the month to look back at earlier months: what was left over, the purchases and the categories. You can still fix an entry or a past month's budget.
+- **Next month** (› from this month): planned costs dated next month show there, and you can add more. Its budget starts as a copy of this month's; change it to set next month's budget early.
+- **Download a spreadsheet** (⚙️ Settings): the month on screen, or everything, as a CSV file for Excel, Numbers or Google Sheets. On a phone it opens the share sheet, with Save to Files, AirDrop and email.
+- **⚙️ Settings** for you and this device: your PIN and Face ID, installing the app, downloads, and signing out.
+- A notice when you're offline, a message when the latest changes can't be loaded, and a one-time message when automatic categories reach their daily limit.
+- Grey placeholders in the shape of the dashboard while it loads, instead of "Loading…".
+
+### Changed
+- PIN, Face ID and Sign out moved to ⚙️ Settings. 👥 is now just members and invites.
+- **Mark spent** is now a ✓ button beside each planned cost, which leaves room for the note on phones.
+- New app icon: a budget ring in the app's green.
+
+### Fixed
+- A planned cost dated next month no longer vanishes until that month starts; it shows under next month.
+- Tapping the date in the add form, the category picker or the invite link no longer zooms the page in on iPhone.
+- Sheets and notifications stay clear of the iPhone home bar.
+- On narrow phones, notes in the planned list and category names are no longer cut to a few letters.
 
 ## 0.2.0 — 2026-11-30
 

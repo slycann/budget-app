@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { centsToInput, formatMoney, parseMoney } from '../lib/money';
+import type { PeriodKind } from '../lib/periods';
 import { barSegments, type Totals } from '../lib/totals';
 import { card, cls, inputClass, primaryButton } from '../lib/ui';
 
 interface Props {
   totals: Totals;
+  /** A past period shows what was left over; the others show what's left to spend. */
+  kind?: PeriodKind;
+  /** A line under the numbers, e.g. that next month's budget is a copy of this month's. */
+  budgetNote?: string;
   onSaveBudget: (cents: number) => Promise<void>;
 }
 
@@ -15,23 +20,31 @@ const plannedStripes = 'bg-[repeating-linear-gradient(135deg,#fbbf24_0_5px,#fde6
  * The headline numbers. With no planned costs it shows what's remaining. Once something is
  * planned, the headline becomes what's available after those plans, with remaining beneath it.
  */
-export function SummaryCard({ totals, onSaveBudget }: Props) {
+export function SummaryCard({ totals, kind = 'current', budgetNote, onSaveBudget }: Props) {
   const [editingBudget, setEditingBudget] = useState(false);
   const { budget, spent, held, remaining, available, daysLeft, dailyPace } = totals;
   const hasPlanned = held !== 0;
   const headline = hasPlanned ? available : remaining;
   const { spentPct, plannedPct } = barSegments(totals);
+  const past = kind === 'past';
+  const headlineLabel = past
+    ? hasPlanned
+      ? 'Left over, counting planned costs'
+      : 'Left over'
+    : hasPlanned
+      ? 'Available after planned costs'
+      : 'Remaining';
 
   return (
     <section className={`${card} p-5`}>
-      <p className="text-sm font-medium text-stone-500">{hasPlanned ? 'Available after planned costs' : 'Remaining'}</p>
+      <p className="text-sm font-medium text-stone-500">{headlineLabel}</p>
       <p className={cls('mt-1 text-4xl font-semibold tracking-tight tabular-nums', headline < 0 ? 'text-red-600' : 'text-stone-900')}>
         {formatMoney(headline)}
       </p>
       {hasPlanned && (
         <p className="mt-1 text-sm text-stone-500">
           <span className={cls('font-medium tabular-nums', remaining < 0 ? 'text-red-600' : 'text-stone-700')}>{formatMoney(remaining)}</span>{' '}
-          remaining if you count only what's spent
+          {past ? 'left over' : 'remaining'} if you count only what's spent
         </p>
       )}
 
@@ -65,7 +78,7 @@ export function SummaryCard({ totals, onSaveBudget }: Props) {
             type="button"
             onClick={() => setEditingBudget(true)}
             className="shrink-0 rounded-lg px-2 py-1 text-stone-600 hover:bg-stone-100"
-            title="Change this month's budget"
+            title="Change this period's budget"
           >
             of <span className="font-medium tabular-nums text-stone-900">{formatMoney(budget)}</span> ✎
           </button>
@@ -96,6 +109,7 @@ export function SummaryCard({ totals, onSaveBudget }: Props) {
           </p>
         )
       )}
+      {budgetNote && !editingBudget && <p className="mt-2 text-xs text-stone-500">{budgetNote}</p>}
     </section>
   );
 }

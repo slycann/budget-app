@@ -257,8 +257,8 @@ Other screens:
 - **Sign in** (name + PIN or Face ID; email link the first time) → **Onboarding** (name the household, set the monthly budget) or **Join** (`/join/<token>`)
 - **Entry editor**: amount, note, date, category, spent/planned, refund toggle, delete with undo
 - **Categories**: totals per category for the period, split into spent and held
-- **History**: switch between past periods
-- **Settings**: budget amount, period dates, members and invites, categories, rules, timezone, CSV export
+- **History**: switch between past periods (‹ › beside the month on the dashboard)
+- **Settings** (⚙️): your PIN and Face ID, installing the app, CSV export, sign out. Members and invites are under 👥, categories and rules under 🏷️, and the budget amount on the summary card. Period dates and timezone aren't editable yet.
 
 ---
 
@@ -293,7 +293,7 @@ Keep `money`, `periods`, `totals` and `categorize` as pure functions with unit t
 
 Each phase ends with something usable. The "Done when" line is the check that the phase works.
 
-**Versions:** each release to production gets the next minor version (0.2.0, 0.3.0, …), however many phases it includes. Work collects on `dev` until you decide to release. Fixes between feature releases get patch versions (0.2.1). After the Phase 6 polish, 1.0.0. Phase 1 shipped as 0.1.0; Phases 2–5 and PIN / Face ID sign-in are on dev for 0.2.0. The live status is in [CHANGELOG.md](CHANGELOG.md), and README → "Versions and releases" explains how a release works.
+**Versions:** each release to production gets the next minor version (0.2.0, 0.3.0, …), however many phases it includes. Work collects on `dev` until you decide to release. Fixes between feature releases get patch versions (0.2.1). After the Phase 6 polish, 1.0.0. Phase 1 shipped as 0.1.0; Phases 2–5 and PIN / Face ID sign-in as 0.2.0. Phase 6 is on dev for 0.3.0. The live status is in [CHANGELOG.md](CHANGELOG.md), and README → "Versions and releases" explains how a release works.
 
 **Phase 0: Setup**
 - Vite + React + TS + Tailwind, git repo, Supabase project and CLI (`supabase init`), env vars for the project URL and publishable/anon key
@@ -329,9 +329,10 @@ Each phase ends with something usable. The "Done when" line is the check that th
 - `categorize` Edge Function, `ANTHROPIC_API_KEY` secret, guards, AI rule caching
 - *Done when:* a note like "bday present for Mia" shows up as Gifts within a few seconds with no manual input.
 
-**Phase 6: Polish**
-- PWA install (icons, `vite-plugin-pwa`), mobile layout pass, loading and empty states, error toasts
-- Period history, editing the budget amount, custom date ranges, CSV export
+**Phase 6: Polish** (on dev for 0.3.0)
+- PWA install (icons, `vite-plugin-pwa`), mobile layout pass, loading and empty states, error toasts — done. Updates wait for a **Reload** tap rather than reloading on their own; production's service worker ignores `/budget-app/dev/` so the two sites don't interfere.
+- Period history (‹ › through saved periods, plus next month as a stand-in until its budget is saved), editing the budget amount, CSV export — done
+- Custom date ranges — not started. The schema already allows periods of any length; what's missing is a way to choose them, and a repeating cycle (e.g. the 15th to the 14th) would also need `ensure_current_period` to follow it instead of calendar months.
 
 ---
 

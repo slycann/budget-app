@@ -13,11 +13,14 @@ function byDate(a: Entry, b: Entry): number {
 
 /**
  * upcoming: planned costs from today to the end of this period.
- * overdue: planned costs whose date has passed (this period or earlier) and that still need a
- *          decision: did it happen (mark spent), move the date, or delete it.
+ * overdue: planned costs whose date has passed and that still need a decision: did it happen
+ *          (mark spent), move the date, or delete it. For the current period that includes ones
+ *          left over from earlier periods (includeEarlier); a past period shows only its own.
  */
-export function plannedGroups(entries: Entry[], period: PeriodRange, today: ISODate) {
-  const planned = entries.filter((e) => e.status === 'planned').sort(byDate);
+export function plannedGroups(entries: Entry[], period: PeriodRange, today: ISODate, includeEarlier = true) {
+  const planned = entries
+    .filter((e) => e.status === 'planned' && e.date <= period.end_date && (includeEarlier || e.date >= period.start_date))
+    .sort(byDate);
   return {
     overdue: planned.filter((e) => e.date < today),
     upcoming: planned.filter((e) => e.date >= today && inPeriod(e.date, period)),

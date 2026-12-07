@@ -208,7 +208,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
 
       {date > period.end_date && (
         <p className="text-sm text-amber-700">
-          This is after {formatShortDate(period.end_date)}, so it will count toward a later month, not this one.
+          This is after {formatShortDate(period.end_date)}, so it will count toward a later period, not this one.
         </p>
       )}
       {date < period.start_date && (!planned || plannedOnly) && (

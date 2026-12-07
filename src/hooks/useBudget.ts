@@ -52,10 +52,12 @@ export function useBudget(householdId: string, { userId, view = null, onOthersAd
   const onOthersAddRef = useRef(onOthersAdd);
   const onRefreshErrorRef = useRef(onRefreshError);
   const viewRef = useRef(view);
+  const currentRef = useRef(current);
   useEffect(() => {
     userIdRef.current = userId;
     onOthersAddRef.current = onOthersAdd;
     onRefreshErrorRef.current = onRefreshError;
+    currentRef.current = current;
   });
   // Only the newest load may update the screen, so a slow older one can't overwrite it.
   const latestLoad = useRef(0);
@@ -139,7 +141,7 @@ export function useBudget(householdId: string, { userId, view = null, onOthersAd
       .on<Entry>('postgres_changes', { event: 'DELETE', schema: 'public', table: 'entries' }, (payload) => {
         setEntries((list) => removeById(list, payload.old.id));
       })
-      // New periods (someone set next month's budget) and budget changes. The app never deletes periods.
+      // New periods (someone set next month's budget) and budget changes.
       .on<BudgetPeriod>(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'budget_periods', filter: `household_id=eq.${householdId}` },
@@ -148,8 +150,18 @@ export function useBudget(householdId: string, { userId, view = null, onOthersAd
           const changed = payload.new;
           setPeriods((list) => upsertPeriod(list, changed));
           setCurrent((p) => (p?.id === changed.id ? changed : p));
+          // Someone changed the day periods start on, so the current period moved: start over from
+          // the database, which knows which period today is in now.
+          const shown = currentRef.current;
+          if (shown?.id === changed.id && !sameRange(shown, changed)) void load();
         },
       )
+      // Changing the start day removes periods after the current one (they're rebuilt on the new
+      // cycle). Like entries, these events can't be filtered by household and carry only the id.
+      .on<BudgetPeriod>('postgres_changes', { event: 'DELETE', schema: 'public', table: 'budget_periods' }, (payload) => {
+        const id = payload.old.id;
+        setPeriods((list) => (list.some((p) => p.id === id) ? list.filter((p) => p.id !== id) : list));
+      })
       .subscribe((status) => {
         // Refetch whenever the subscription (re)connects, so nothing that happened while
         // disconnected is missed.
@@ -238,6 +250,19 @@ export function useBudget(householdId: string, { userId, view = null, onOthersAd
     [householdId, load],
   );
 
+  /**
+   * Changes the day of the month periods start on (1–28; 1 = calendar months) for the whole
+   * household, starting with the current period. See set_period_start_day.
+   */
+  const setPeriodStartDay = useCallback(
+    async (day: number) => {
+      const { error } = await supabase.rpc('set_period_start_day', { p_household: householdId, p_day: day });
+      if (error) throw toError(error);
+      await load();
+    },
+    [householdId, load],
+  );
+
   /** Every entry the household has (for the spreadsheet download), a page at a time. */
   const loadAllEntries = useCallback(async (): Promise<Entry[]> => {
     // Supabase returns at most 1,000 rows per request.
@@ -274,5 +299,6 @@ export function useBudget(householdId: string, { userId, view = null, onOthersAd
     updateEntry,
     deleteEntry,
     setBudgetAmount,
+    setPeriodStartDay,
   };
 }

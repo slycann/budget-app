@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { isSaved, NEXT_PERIOD_ID, periodKind, periodNav, periodTimeline, sameRange, upcomingPeriod, upsertPeriod } from './periods';
+import {
+  cycleBounds,
+  cycleDay,
+  isSaved,
+  NEXT_PERIOD_ID,
+  periodKind,
+  periodNav,
+  periodTimeline,
+  planStartDay,
+  sameRange,
+  upcomingPeriod,
+  upsertPeriod,
+} from './periods';
 import type { BudgetPeriod } from './types';
 
 const period = (id: string, start_date: string, end_date: string, amount_cents = 200_000): BudgetPeriod => ({
@@ -14,14 +26,97 @@ const oct = period('oct', '2026-10-01', '2026-10-31', 180_000);
 const nov = period('nov', '2026-11-01', '2026-11-30', 190_000);
 const dec = period('dec', '2026-12-01', '2026-12-31');
 
+const range = (start_date: string, end_date: string) => ({ start_date, end_date });
+
+describe('cycleBounds', () => {
+  it('is the calendar month for the 1st', () => {
+    expect(cycleBounds('2026-12-07', 1)).toEqual(range('2026-12-01', '2026-12-31'));
+    expect(cycleBounds('2028-02-29', 1)).toEqual(range('2028-02-01', '2028-02-29'));
+  });
+
+  it('runs from the start day to the day before it next month', () => {
+    expect(cycleBounds('2026-12-07', 15)).toEqual(range('2026-11-15', '2026-12-14'));
+    expect(cycleBounds('2026-12-15', 15)).toEqual(range('2026-12-15', '2027-01-14'));
+    expect(cycleBounds('2027-01-03', 15)).toEqual(range('2026-12-15', '2027-01-14'));
+    expect(cycleBounds('2028-02-10', 28)).toEqual(range('2028-01-28', '2028-02-27'));
+  });
+});
+
+describe('cycleDay', () => {
+  it('is the day after the period ends', () => {
+    expect(cycleDay(dec)).toBe(1);
+    expect(cycleDay(range('2026-12-01', '2026-12-14'))).toBe(15);
+    expect(cycleDay(range('2026-12-15', '2027-01-14'))).toBe(15);
+  });
+
+  it('falls back to the 1st after the 28th–30th', () => {
+    expect(cycleDay(range('2026-12-01', '2026-12-28'))).toBe(1);
+    expect(cycleDay(range('2026-11-01', '2026-11-29'))).toBe(1);
+  });
+});
+
 describe('upcomingPeriod', () => {
   it('is the next calendar month at the current amount', () => {
     expect(upcomingPeriod(dec)).toEqual(period(NEXT_PERIOD_ID, '2027-01-01', '2027-01-31'));
     expect(upcomingPeriod(period('jan', '2028-01-01', '2028-01-31')).end_date).toBe('2028-02-29');
   });
 
-  it('after a period that ends mid-month, covers the rest of that month', () => {
-    expect(upcomingPeriod(period('p', '2026-12-01', '2026-12-15'))).toMatchObject({ start_date: '2026-12-16', end_date: '2026-12-31' });
+  it('follows the cycle the current period ends on', () => {
+    expect(upcomingPeriod(period('p', '2026-12-01', '2026-12-15'))).toMatchObject(range('2026-12-16', '2027-01-15'));
+    expect(upcomingPeriod(period('p', '2026-11-15', '2026-12-14'))).toMatchObject(range('2026-12-15', '2027-01-14'));
+  });
+
+  it('after the 28th–30th, covers the rest of that month', () => {
+    expect(upcomingPeriod(period('p', '2026-12-01', '2026-12-28'))).toMatchObject(range('2026-12-29', '2026-12-31'));
+  });
+});
+
+describe('planStartDay', () => {
+  const today = '2026-12-07';
+
+  it('ends the current period early when the new cycle starts later in the month', () => {
+    expect(planStartDay(dec, today, 15)).toEqual({
+      unchanged: false,
+      closed: null,
+      current: range('2026-12-01', '2026-12-14'),
+      next: range('2026-12-15', '2027-01-14'),
+    });
+    expect(planStartDay(dec, today, 10)).toMatchObject({ closed: null, current: range('2026-12-01', '2026-12-09') });
+  });
+
+  it('closes the current period when the new cycle started after it did', () => {
+    expect(planStartDay(range('2026-11-15', '2026-12-14'), today, 1)).toEqual({
+      unchanged: false,
+      closed: range('2026-11-15', '2026-11-30'),
+      current: range('2026-12-01', '2026-12-31'),
+      next: range('2027-01-01', '2027-01-31'),
+    });
+  });
+
+  it("starts a new period today when today's day is picked", () => {
+    expect(planStartDay(dec, today, 7)).toEqual({
+      unchanged: false,
+      closed: range('2026-12-01', '2026-12-06'),
+      current: range('2026-12-07', '2027-01-06'),
+      next: range('2027-01-07', '2027-02-06'),
+    });
+  });
+
+  it('changes nothing when periods already start on that day', () => {
+    expect(planStartDay(dec, today, 1)).toMatchObject({ unchanged: true, current: dec });
+    // Part-way through switching to the 15th: Dec 1 – Dec 14 already ends where the cycle does.
+    expect(planStartDay(range('2026-12-01', '2026-12-14'), today, 15)).toMatchObject({ unchanged: true });
+  });
+
+  it('never makes a period longer than a month', () => {
+    for (let day = 1; day <= 28; day++) {
+      for (const current of [dec, range('2026-11-15', '2026-12-14'), range('2026-12-07', '2027-01-06')]) {
+        const plan = planStartDay(current, today, day);
+        expect(plan.current.start_date <= today && today <= plan.current.end_date).toBe(true);
+        expect(plan.current.end_date <= cycleBounds(today, day).end_date).toBe(true);
+        expect(plan.current.start_date >= cycleBounds(today, day).start_date).toBe(true);
+      }
+    }
   });
 });
 

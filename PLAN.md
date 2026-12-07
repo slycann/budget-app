@@ -24,6 +24,7 @@ A web app a household (or any group) shares to track one budget per period (usua
 
 - **Household**: the group sharing a budget. A user can belong to more than one, but the UI shows one at a time.
 - **Budget period**: a date range and an amount, e.g. Dec 1 – Dec 31, $2,000. Periods in a household can't overlap. A new month's period is created automatically from the previous month's amount.
+- **Period cycle**: periods run monthly from a start day, the 1st (calendar months) unless the household picks another day up to the 28th, e.g. the 15th for Dec 15 – Jan 14. There's no setting column: the start day is read from the periods, since each new one starts the day after the previous one ends.
 - **Entry**: one row per money item, in one of two states:
   - **spent**: a real purchase (amount, note, date, category, who added it)
   - **planned**: a cost you know is coming (amount, note, *expected* date). Also called a "hold".
@@ -163,7 +164,8 @@ create policy "members only" on entries for all
 | `create_household(name, budget_cents)` | Creates the household, makes the caller its owner, seeds the default categories, and creates the current month's period |
 | `create_invite(household_id)` | Owner only. Returns a token for a link like `/join/<token>` |
 | `accept_invite(token)` | Checks expiry and use, then adds the caller as a member. Needed because a non-member can't insert into `household_members` under RLS |
-| `ensure_current_period(household_id)` | If no period covers "today" in the household's timezone, creates one copying the latest period's amount. Safe to call on every app open: the overlap constraint stops duplicates when two people open the app at the same moment |
+| `ensure_current_period(household_id)` | If no period covers "today" in the household's timezone, creates one copying the latest period's amount and following its cycle. Safe to call on every app open: the overlap constraint stops duplicates when two people open the app at the same moment |
+| `set_period_start_day(household_id, day)` | Any member. Changes the start day (1–28) from today: if the new cycle's period containing today started after the current one did, the current one closes the day before and that period starts; otherwise the current one ends where the new cycle's period ends. No period runs longer than a month. A period already set up after the current one is rebuilt on the new cycle, keeping its budget |
 
 **Realtime setup:** `alter publication supabase_realtime add table entries, budget_periods, categories;` then subscribe with a `household_id=eq.<id>` filter. A gotcha to check in the Supabase docs when you get there: delete events can't be filtered and arrive carrying only the row's `id`. That's fine; just remove that id from the local list if it's there.
 
@@ -258,7 +260,7 @@ Other screens:
 - **Entry editor**: amount, note, date, category, spent/planned, refund toggle, delete with undo
 - **Categories**: totals per category for the period, split into spent and held
 - **History**: switch between past periods (‹ › beside the month on the dashboard)
-- **Settings** (⚙️): your PIN and Face ID, installing the app, CSV export, sign out. Members and invites are under 👥, categories and rules under 🏷️, and the budget amount on the summary card. Period dates and timezone aren't editable yet.
+- **Settings** (⚙️): your PIN and Face ID, installing the app, the day budget periods start on, CSV export, sign out. Members and invites are under 👥, categories and rules under 🏷️, and the budget amount on the summary card. The timezone isn't editable yet.
 
 ---
 
@@ -332,7 +334,7 @@ Each phase ends with something usable. The "Done when" line is the check that th
 **Phase 6: Polish** (on dev for 0.3.0)
 - PWA install (icons, `vite-plugin-pwa`), mobile layout pass, loading and empty states, error toasts — done. Updates wait for a **Reload** tap rather than reloading on their own; production's service worker ignores `/budget-app/dev/` so the two sites don't interfere.
 - Period history (‹ › through saved periods, plus next month as a stand-in until its budget is saved), editing the budget amount, CSV export — done
-- Custom date ranges — not started. The schema already allows periods of any length; what's missing is a way to choose them, and a repeating cycle (e.g. the 15th to the 14th) would also need `ensure_current_period` to follow it instead of calendar months.
+- Custom date ranges — done, as a monthly cycle from any day up to the 28th (⚙️ Settings → Budget periods), calendar months by default. Migration `20261206000000_period_cycle.sql`: `ensure_current_period` follows the cycle and `set_period_start_day` changes it. One-off ranges of any length aren't offered.
 
 ---
 
@@ -348,7 +350,8 @@ Each phase ends with something usable. The "Done when" line is the check that th
 | Planned date passed | Still held; shows in "Did this happen?" until resolved |
 | Planned cost with no date picked | Defaults to the last day of the current period ("sometime this month") |
 | Two people edit the same entry | Last save wins. Entries are mostly append-only, so this is rare |
-| New month starts | `ensure_current_period` creates it from the previous amount on first open |
+| New month starts | `ensure_current_period` creates it from the previous amount on first open, on the household's cycle |
+| Start day changed mid-period | The current period is cut short or closed so none runs longer than a month; entries keep their dates and land in whichever period now contains them |
 | Timezones | Entry dates are plain dates; "today" uses the household's timezone setting |
 | Floating-point errors | Integer cents everywhere; convert only for display |
 

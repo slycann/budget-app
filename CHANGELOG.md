@@ -16,8 +16,9 @@ Polish (Phase 6): install it on your phone, look back at past months, plan next 
 - Install the app on your home screen (⚙️ Settings shows how). It opens full-screen with its own icon, starts instantly, and even opens offline. When a new version is published, a **Reload** banner offers it; the app never reloads on its own. The dev site installs separately as "Budget (dev)" with a dark icon.
 - **‹ ›** beside the month to look back at earlier months: what was left over, the purchases and the categories. You can still fix an entry or a past month's budget.
 - **Next month** (› from this month): planned costs dated next month show there, and you can add more. Its budget starts as a copy of this month's; change it to set next month's budget early.
+- **Budget periods that start on any day** (⚙️ Settings → Budget periods), for a budget that runs from payday to payday: pick the 15th and periods run Dec 15 – Jan 14, Jan 15 – Feb 14, and so on. Calendar months stay the default. Settings shows what changes before you save: the current period is cut short so none runs longer than a month. It changes it for the whole household. The 29th–31st aren't offered because some months don't have them.
 - **Download a spreadsheet** (⚙️ Settings): the month on screen, or everything, as a CSV file for Excel, Numbers or Google Sheets. On a phone it opens the share sheet, with Save to Files, AirDrop and email.
-- **⚙️ Settings** for you and this device: your PIN and Face ID, installing the app, downloads, and signing out.
+- **⚙️ Settings**: your PIN and Face ID, installing the app, budget periods, downloads, and signing out.
 - A notice when you're offline, a message when the latest changes can't be loaded, and a one-time message when automatic categories reach their daily limit.
 - Grey placeholders in the shape of the dashboard while it loads, instead of "Loading…".
 
@@ -26,6 +27,7 @@ Polish (Phase 6): install it on your phone, look back at past months, plan next 
 - PIN, Face ID and Sign out moved to ⚙️ Settings. 👥 is now just members and invites.
 - **Mark spent** is now a ✓ button beside each planned cost, which leaves room for the note on phones.
 - New app icon: a budget ring in the app's green.
+- Periods that aren't a calendar month show their year, e.g. "Dec 15 – Jan 14, 2027".
 
 ### Fixed
 - A planned cost dated next month no longer vanishes until that month starts; it shows under next month.

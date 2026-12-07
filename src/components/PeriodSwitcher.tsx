@@ -24,7 +24,8 @@ export function PeriodSwitcher({ viewed, kind, prev, next, current, onNavigate }
     <nav aria-label="Budget periods" className="flex items-center gap-2">
       <Arrow direction="prev" target={prev} onNavigate={onNavigate} />
       <div className="min-w-0 flex-1 text-center">
-        <h1 className="truncate text-xl font-semibold" aria-live="polite">
+        {/* Date ranges ("Dec 15 – Jan 14, 2027") are longer than month names: a size down keeps them whole at 320px. */}
+        <h1 className={cls('truncate font-semibold', label(viewed).length > 16 ? 'text-lg' : 'text-xl')} aria-live="polite">
           {label(viewed)}
         </h1>
         <p className="text-xs text-stone-500">

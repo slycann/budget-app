@@ -8,7 +8,9 @@ import { useToasts } from '../hooks/useToasts';
 import { categoryNameError, DEFAULT_CATEGORIES, nextCategoryColor, sortCategories } from '../lib/categories';
 import { categorize, normalizeNote } from '../lib/categorize';
 import { removeById, sortEntries, upsertById } from '../lib/entryList';
-import { isSaved, periodNav, upsertPeriod } from '../lib/periods';
+import { addDays } from '../lib/dates';
+import { startDayChangedText } from '../lib/notifications';
+import { isSaved, periodNav, planStartDay, upsertPeriod } from '../lib/periods';
 import type { BudgetPeriod, Category, CategoryRule, Entry, EntryStatus } from '../lib/types';
 
 // Dev-only page (/preview on the dev site and local server, never in production) that renders
@@ -81,6 +83,7 @@ const ENTRIES: Entry[] = sortEntries([
 export default function Preview() {
   const [params] = useSearchParams();
   const [periods, setPeriods] = useState(PERIODS);
+  const [currentId, setCurrentId] = useState(CURRENT_ID);
   const [selected, setSelected] = useState<BudgetPeriod | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [entries, setEntries] = useState(ENTRIES);
@@ -170,8 +173,25 @@ export default function Preview() {
     rememberRule: (rule) => setRules((list) => [...list.filter((r) => r.keyword !== rule.keyword), rule]),
   };
 
-  const current = periods.find((p) => p.id === CURRENT_ID) ?? PERIODS[2];
+  const current = periods.find((p) => p.id === currentId) ?? PERIODS[2];
   const nav = periodNav(periods, current, selected);
+
+  // Same as set_period_start_day in the database.
+  async function setStartDay(day: number) {
+    const plan = planStartDay(current, TODAY, day);
+    if (plan.unchanged) return;
+    const later = periods.filter((p) => p.start_date > current.end_date);
+    const kept = periods.filter((p) => p.start_date <= current.end_date && p.id !== current.id);
+    const next = later.length ? [{ ...later[0], id: nextId('p'), ...plan.next }] : [];
+    const moved = plan.closed
+      ? [{ ...current, end_date: addDays(plan.current.start_date, -1) }, { ...current, id: nextId('p'), ...plan.current }]
+      : [{ ...current, ...plan.current }];
+    setPeriods([...kept, ...moved, ...next].sort((a, b) => a.start_date.localeCompare(b.start_date)));
+    setCurrentId(moved[moved.length - 1].id);
+    setSelected(null);
+    setShowSettings(false);
+    push(startDayChangedText(day));
+  }
 
   return (
     <DashboardView
@@ -203,6 +223,8 @@ export default function Preview() {
       {showSettings && (
         <SettingsSheet
           period={nav.viewed}
+          current={current}
+          onSetStartDay={setStartDay}
           entries={entries}
           categories={categories}
           names={NAMES}

@@ -45,10 +45,11 @@ On iPhone, an app on the home screen has its own storage, separate from Safari. 
 
 The dev site installs as a separate app called "Budget (dev)" with a dark icon, so you can keep both.
 
-## Past months, next month and spreadsheets
+## Past months, next month, budget periods and spreadsheets
 
 - **‹ ›** beside the month step back through earlier months and one month ahead. A past month shows what was left over, its purchases and categories; you can still fix entries or its budget. Months nobody opened the app in are skipped.
 - **Next month** shows planned costs dated then and lets you add more. Its budget starts as a copy of this month's; change it to set next month's budget early.
+- **⚙️ Settings → Budget periods** sets the day each period starts on. The 1st (calendar months) is the default; pick your payday, say the 15th, and periods run Dec 15 – Jan 14, Jan 15 – Feb 14, and so on. Settings shows what happens to the current period before you save, and the change applies to everyone in the household. Days run up to the 28th because some months don't have a 29th–31st.
 - **⚙️ Settings → Download a spreadsheet** saves the month on screen, or everything, as a CSV file for Excel, Numbers or Google Sheets. On a phone it opens the share sheet (Save to Files, AirDrop, email).
 
 ## Sharing a budget

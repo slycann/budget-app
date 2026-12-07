@@ -10,7 +10,7 @@ import { useBudget } from '../hooks/useBudget';
 import { useCategories } from '../hooks/useCategories';
 import { useToasts } from '../hooks/useToasts';
 import { todayIn } from '../lib/dates';
-import { othersAddedText } from '../lib/notifications';
+import { othersAddedText, startDayChangedText } from '../lib/notifications';
 import { periodNav } from '../lib/periods';
 import { supabase } from '../lib/supabase';
 import type { BudgetPeriod, Household, Member } from '../lib/types';
@@ -104,6 +104,13 @@ export default function Dashboard({ household, members, userId }: Props) {
       {sheet === 'settings' && (
         <SettingsSheet
           period={nav.viewed}
+          current={current}
+          onSetStartDay={async (day) => {
+            await budget.setPeriodStartDay(day);
+            setSelected(null);
+            setSheet(null);
+            pushToast(startDayChangedText(day));
+          }}
           entries={budget.entries}
           categories={categories}
           names={names}

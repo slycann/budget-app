@@ -22,6 +22,7 @@ Polish (Phase 6): install it on your phone, look back at past months, plan next 
 - Grey placeholders in the shape of the dashboard while it loads, instead of "Loading…".
 
 ### Changed
+- Amount fields place the decimal point for you, like a cash register: type 2367 for $23.67, or 200000 for a $2,000.00 budget. Phones show the plain number pad. Typing the point yourself still works, and a pasted amount like "$5" means five dollars.
 - PIN, Face ID and Sign out moved to ⚙️ Settings. 👥 is now just members and invites.
 - **Mark spent** is now a ✓ button beside each planned cost, which leaves room for the note on phones.
 - New app icon: a budget ring in the app's green.

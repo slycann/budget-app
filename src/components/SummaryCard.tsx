@@ -3,6 +3,7 @@ import { centsToInput, formatMoney, parseMoney } from '../lib/money';
 import type { PeriodKind } from '../lib/periods';
 import { barSegments, type Totals } from '../lib/totals';
 import { card, cls, inputClass, primaryButton } from '../lib/ui';
+import { MoneyInput } from './MoneyInput';
 
 interface Props {
   totals: Totals;
@@ -130,7 +131,7 @@ function BudgetEditor({
   async function save() {
     const cents = parseMoney(value);
     if (cents === null) {
-      setError('Enter an amount, like 2000');
+      setError('Enter the budget: type 200000 for $2,000.00');
       return;
     }
     setBusy(true);
@@ -156,13 +157,13 @@ function BudgetEditor({
       <div className="flex gap-2">
         <div className="relative flex-1">
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">$</span>
-          <input
+          <MoneyInput
             id="budget-amount"
             autoFocus
-            inputMode="decimal"
+            placeholder="0.00"
             value={value}
-            onChange={(e) => setValue(e.target.value)}
-            className={`${inputClass} pl-7`}
+            onChange={setValue}
+            className={`${inputClass} pl-7 tabular-nums`}
           />
         </div>
         <button type="submit" disabled={busy} className={primaryButton}>

@@ -7,6 +7,7 @@ import { defaultPlannedDate } from '../lib/planned';
 import type { BudgetPeriod, Category, EntryStatus, NewEntry } from '../lib/types';
 import { card, cls, inputClass, primaryButton } from '../lib/ui';
 import { CategoryPicker } from './CategoryPicker';
+import { MoneyInput } from './MoneyInput';
 
 interface Props {
   today: string;
@@ -56,7 +57,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
   async function submit() {
     const cents = parseMoney(amount);
     if (!cents) {
-      setError('Enter an amount, like 12.50');
+      setError('Enter an amount: type 1250 for $12.50');
       return;
     }
     if (!note.trim()) {
@@ -135,13 +136,12 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
       <div className="flex gap-2">
         <div className="relative w-24 shrink-0 min-[360px]:w-28">
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">$</span>
-          <input
+          <MoneyInput
             ref={amountRef}
             aria-label="Amount"
-            inputMode="decimal"
             placeholder="0.00"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={setAmount}
             className={`${inputClass} pl-7 tabular-nums`}
           />
         </div>

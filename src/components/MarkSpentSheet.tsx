@@ -3,6 +3,7 @@ import { formatShortDate } from '../lib/dates';
 import { centsToInput, formatMoney, parseMoney } from '../lib/money';
 import type { Entry } from '../lib/types';
 import { inputClass, primaryButton, secondaryButton } from '../lib/ui';
+import { MoneyInput } from './MoneyInput';
 import { Sheet } from './Sheet';
 
 interface Props {
@@ -22,7 +23,7 @@ export function MarkSpentSheet({ entry, today, onConfirm, onClose }: Props) {
   async function confirm() {
     const cents = parseMoney(amount);
     if (!cents) {
-      setError('Enter what it actually cost, like 95.00');
+      setError('Enter what it actually cost: type 9500 for $95.00');
       return;
     }
     setBusy(true);
@@ -52,11 +53,11 @@ export function MarkSpentSheet({ entry, today, onConfirm, onClose }: Props) {
           <span className="text-sm font-medium text-stone-700">What it actually cost</span>
           <div className="relative">
             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">$</span>
-            <input
+            <MoneyInput
               autoFocus
-              inputMode="decimal"
+              placeholder="0.00"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={setAmount}
               className={`${inputClass} pl-7 tabular-nums`}
             />
           </div>

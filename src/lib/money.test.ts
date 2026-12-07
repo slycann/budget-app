@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centsToInput, formatMoney, parseMoney } from './money';
+import { centsToInput, formatCentsEntry, formatMoney, parseMoney } from './money';
 
 describe('parseMoney', () => {
   it.each([
@@ -37,5 +37,40 @@ describe('centsToInput', () => {
   it('pre-fills an input without a currency sign', () => {
     expect(centsToInput(1250)).toBe('12.50');
     expect(centsToInput(-1250)).toBe('12.50');
+  });
+});
+
+describe('formatCentsEntry', () => {
+  it('reads the digits typed so far as cents', () => {
+    expect(['2', '23', '236', '2367'].map(formatCentsEntry)).toEqual(['0.02', '0.23', '2.36', '23.67']);
+  });
+
+  it('keeps working when its own output is typed into: another digit, or a delete', () => {
+    expect(formatCentsEntry('23.67' + '8')).toBe('236.78');
+    expect(formatCentsEntry('23.6')).toBe('2.36');
+    expect(formatCentsEntry('0.0')).toBe('');
+  });
+
+  it('adds thousands separators and ignores $, commas, points and spaces', () => {
+    expect(formatCentsEntry('200000')).toBe('2,000.00');
+    expect(formatCentsEntry('$1,234.56')).toBe('1,234.56');
+    expect(formatCentsEntry('12 34')).toBe('12.34');
+  });
+
+  it('shows nothing for no digits or only zeros, and drops leading zeros', () => {
+    expect(formatCentsEntry('')).toBe('');
+    expect(formatCentsEntry('000')).toBe('');
+    expect(formatCentsEntry('0005')).toBe('0.05');
+  });
+
+  it('stops at 9 digits ($9,999,999.99)', () => {
+    expect(formatCentsEntry('9999999999')).toBe('9,999,999.99');
+  });
+
+  it('round-trips with parseMoney and centsToInput', () => {
+    for (const cents of [5, 99, 100, 2367, 200_000, 123_456_789]) {
+      expect(parseMoney(formatCentsEntry(String(cents)))).toBe(cents);
+      expect(formatCentsEntry(centsToInput(cents))).toBe(formatCentsEntry(String(cents)));
+    }
   });
 });

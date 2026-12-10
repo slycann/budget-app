@@ -38,7 +38,7 @@ export default function Onboarding({ email, onCreated }: Props) {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-6">
+    <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
       <h1 className="text-2xl font-semibold">Set up your budget</h1>
       <p className="mb-6 mt-1 text-stone-500">You can change all of this later.</p>
 

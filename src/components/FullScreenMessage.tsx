@@ -9,7 +9,7 @@ interface Props {
 
 export function FullScreenMessage({ title, children, action }: Props) {
   return (
-    <div className="flex min-h-dvh items-center justify-center p-6">
+    <div className="flex min-h-full items-center justify-center p-6">
       <div className="max-w-sm text-center">
         {title && <h1 className="mb-2 text-lg font-semibold">{title}</h1>}
         {children && <div className="text-stone-500">{children}</div>}

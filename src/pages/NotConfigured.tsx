@@ -3,7 +3,7 @@ import { card } from '../lib/ui';
 /** Shown until .env.local has the Supabase project URL and publishable key. */
 export default function NotConfigured() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center p-6">
+    <div className="mx-auto flex min-h-full max-w-md flex-col justify-center p-6">
       <div className={`${card} p-6`}>
         <h1 className="text-lg font-semibold">Connect Supabase</h1>
         <p className="mt-2 text-sm text-stone-600">The app needs a Supabase project before it can run.</p>

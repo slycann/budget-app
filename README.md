@@ -45,6 +45,10 @@ On iPhone, an app on the home screen has its own storage, separate from Safari. 
 
 The dev site installs as a separate app called "Budget (dev)" with a dark icon, so you can keep both.
 
+## Adding, and the rest of the budget
+
+The app opens on the **Add** page: tap the big amount box, type the amount (2367 for $23.67), say what it was, and tap **Add purchase**. **Swipe** left or right, or tap **Budget** at the bottom, for the summary, planned costs, categories and purchases.
+
 ## Past months, next month, budget periods and spreadsheets
 
 - **‹ ›** beside the month step back through earlier months and one month ahead. A past month shows what was left over, its purchases and categories; you can still fix entries or its budget. Months nobody opened the app in are skipped.

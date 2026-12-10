@@ -19,11 +19,17 @@ const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <EnvBanner />
-    <UpdateBanner />
-    <OfflineBanner />
-    <BrowserRouter basename={basename}>
-      <App />
-    </BrowserRouter>
+    {/* Exactly the screen's height: banners on top, and the page below scrolls inside its own box,
+        so the dashboard's two swipeable pages can each fill what's left. */}
+    <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)]">
+      <EnvBanner />
+      <UpdateBanner />
+      <OfflineBanner />
+      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <BrowserRouter basename={basename}>
+          <App />
+        </BrowserRouter>
+      </div>
+    </div>
   </StrictMode>,
 );

@@ -16,16 +16,16 @@ export function PeriodSkeleton() {
   );
 }
 
-/** The whole dashboard's shape, shown while the budget loads for the first time. */
+/** The dashboard's first page (the big add form), shown while the budget loads for the first time. */
 export function DashboardSkeleton() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-6">
+    <div role="status" aria-label="Loading" className="mx-auto flex h-full max-w-md flex-col gap-4 px-4 pt-3">
       <div className="flex justify-between">
         <Skeleton className="h-5 w-32 rounded-lg" />
         <Skeleton className="h-8 w-24 rounded-lg" />
       </div>
-      <Skeleton className="mx-auto h-10 w-48 rounded-lg" />
-      <PeriodSkeleton />
+      <Skeleton className="h-6 rounded-lg" />
+      <Skeleton className="h-[26rem]" />
     </div>
   );
 }

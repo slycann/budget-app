@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { categoryText } from '../lib/categories';
 import type { Suggestion } from '../lib/categorize';
 import { formatShortDate, periodLabel } from '../lib/dates';
-import { parseMoney } from '../lib/money';
+import { formatCentsEntry, parseMoney } from '../lib/money';
 import { defaultPlannedDate } from '../lib/planned';
 import type { BudgetPeriod, Category, EntryStatus, NewEntry } from '../lib/types';
 import { card, cls, inputClass, primaryButton } from '../lib/ui';
@@ -23,10 +23,16 @@ interface Props {
   onAdd: (entry: NewEntry, suggestion: Suggestion | null, askAi: boolean) => Promise<void>;
   /** Next month's view: only planned costs, dated in that period. */
   plannedOnly?: boolean;
+  /**
+   * 'large' is the dashboard's first page: a big amount box, the note under it and a wide Add
+   * button, easy to hit with a thumb. 'compact' puts amount, note and Add in one row.
+   */
+  size?: 'compact' | 'large';
 }
 
-/** Amount + note in one row, so logging a purchase (or a cost you expect) takes a few seconds. */
-export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnly = false }: Props) {
+/** Logging a purchase (or a cost you expect) in a few seconds: amount, a note, Add. */
+export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnly = false, size = 'compact' }: Props) {
+  const large = size === 'large';
   const [status, setStatus] = useState<EntryStatus>(plannedOnly ? 'planned' : 'spent');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -84,7 +90,10 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
       setDate(planned ? defaultPlannedDate(period, today) : today);
       setRefund(false);
       setPicked(undefined);
-      amountRef.current?.focus();
+      // Compact (a computer, usually): ready for the next one. Large (a phone): put the keyboard
+      // away so the confirmation shows.
+      if (large) (document.activeElement as HTMLElement | null)?.blur?.();
+      else amountRef.current?.focus();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -105,7 +114,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
 
   return (
     <form
-      className={`${card} flex flex-col gap-3 p-4`}
+      className={cls(card, 'flex flex-col', large ? 'gap-4 p-5 short:gap-3 short:p-4' : 'gap-3 p-4')}
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -114,7 +123,11 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
       {plannedOnly ? (
         <p className="text-sm text-stone-600">Add a cost you expect in {periodLabel(period.start_date, period.end_date)}.</p>
       ) : (
-        <div role="radiogroup" aria-label="Kind of entry" className="grid grid-cols-2 rounded-xl bg-stone-100 p-1 text-sm font-medium">
+        <div
+          role="radiogroup"
+          aria-label="Kind of entry"
+          className={cls('grid grid-cols-2 rounded-xl bg-stone-100 p-1 font-medium', large ? 'text-base' : 'text-sm')}
+        >
           {(['spent', 'planned'] as const).map((kind) => (
             <button
               key={kind}
@@ -123,7 +136,8 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
               aria-checked={status === kind}
               onClick={() => switchTo(kind)}
               className={cls(
-                'rounded-lg py-1.5 transition',
+                'rounded-lg transition',
+                large ? 'py-2.5 short:py-1.5' : 'py-1.5',
                 status === kind ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-500 hover:text-stone-800',
               )}
             >
@@ -133,37 +147,71 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
         </div>
       )}
 
-      <div className="flex gap-2">
-        <div className="relative w-24 shrink-0 min-[360px]:w-28">
-          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">$</span>
-          <MoneyInput
-            ref={amountRef}
-            aria-label="Amount"
-            placeholder="0.00"
-            value={amount}
-            onChange={setAmount}
-            className={`${inputClass} pl-7 tabular-nums`}
+      {large ? (
+        <>
+          {/* The whole box is the amount field, so a tap anywhere on it brings up the number pad. */}
+          <label
+            className={cls(
+              'flex h-28 cursor-text items-center justify-center rounded-2xl border border-stone-300 bg-white px-3 transition short:h-20',
+              'focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20',
+            )}
+          >
+            <span aria-hidden className={cls('text-4xl font-semibold short:text-3xl', amount ? 'text-stone-900' : 'text-stone-300')}>
+              $
+            </span>
+            <MoneyInput
+              ref={amountRef}
+              aria-label="Amount"
+              placeholder="0.00"
+              value={amount}
+              onChange={setAmount}
+              // As wide as what's typed, so "$" and the amount stay centered together.
+              style={{ width: `${Math.max(4, formatCentsEntry(amount).length) + 0.5}ch` }}
+              className="min-w-0 max-w-full bg-transparent text-5xl font-semibold tabular-nums outline-none placeholder:text-stone-300 short:text-4xl"
+            />
+          </label>
+          <input
+            aria-label="Note"
+            placeholder={planned ? 'What is it for?' : 'What was it?'}
+            maxLength={200}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={`${inputClass} h-14 text-lg short:h-12`}
           />
+        </>
+      ) : (
+        <div className="flex gap-2">
+          <div className="relative w-24 shrink-0 min-[360px]:w-28">
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">$</span>
+            <MoneyInput
+              ref={amountRef}
+              aria-label="Amount"
+              placeholder="0.00"
+              value={amount}
+              onChange={setAmount}
+              className={`${inputClass} pl-7 tabular-nums`}
+            />
+          </div>
+          <input
+            aria-label="Note"
+            placeholder={planned ? 'What is it for?' : 'What was it?'}
+            maxLength={200}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={inputClass}
+          />
+          <button
+            type="submit"
+            disabled={busy}
+            className={`${primaryButton} shrink-0 px-3 min-[360px]:px-3.5`}
+            aria-label={planned ? 'Add planned cost' : 'Add purchase'}
+          >
+            {busy ? '…' : 'Add'}
+          </button>
         </div>
-        <input
-          aria-label="Note"
-          placeholder={planned ? 'What is it for?' : 'What was it?'}
-          maxLength={200}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          className={inputClass}
-        />
-        <button
-          type="submit"
-          disabled={busy}
-          className={`${primaryButton} shrink-0 px-3 min-[360px]:px-3.5`}
-          aria-label={planned ? 'Add planned cost' : 'Add purchase'}
-        >
-          {busy ? '…' : 'Add'}
-        </button>
-      </div>
+      )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-stone-600">
+      <div className={cls('flex flex-wrap items-center gap-x-3 gap-y-2 text-stone-600', large ? 'text-base' : 'text-sm')}>
         <button
           type="button"
           onClick={() => setPicking(true)}
@@ -199,7 +247,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
               type="checkbox"
               checked={refund}
               onChange={(e) => setRefund(e.target.checked)}
-              className="size-4 accent-emerald-600"
+              className={cls('accent-emerald-600', large ? 'size-5' : 'size-4')}
             />
             Refund
           </label>
@@ -217,6 +265,12 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
         </p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
+
+      {large && (
+        <button type="submit" disabled={busy} className={`${primaryButton} h-16 w-full rounded-2xl text-xl short:h-14`}>
+          {busy ? 'Adding…' : planned ? 'Add planned cost' : refund ? 'Add refund' : 'Add purchase'}
+        </button>
+      )}
 
       {picking && (
         <CategoryPicker

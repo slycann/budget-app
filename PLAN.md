@@ -334,6 +334,7 @@ Each phase ends with something usable. The "Done when" line is the check that th
 **Phase 6: Polish** (on dev for 0.3.0)
 - PWA install (icons, `vite-plugin-pwa`), mobile layout pass, loading and empty states, error toasts — done. Updates wait for a **Reload** tap rather than reloading on their own; production's service worker ignores `/budget-app/dev/` so the two sites don't interfere.
 - Period history (‹ › through saved periods, plus next month as a stand-in until its budget is saved), editing the budget amount, CSV export — done
+- Two-page dashboard — done. It opens on **Add** (a big form: Spent/Planned, amount, note, category, date, refund, a wide Add button, and what's left above it); a swipe either way, or the buttons at the bottom, flips to **Budget** (summary, planned, categories, purchases, past and next periods). The app fills the screen exactly (`src/main.tsx`) so each page scrolls on its own.
 - Custom date ranges — done, as a monthly cycle from any day up to the 28th (⚙️ Settings → Budget periods), calendar months by default. Migration `20261206000000_period_cycle.sql`: `ensure_current_period` follows the cycle and `set_period_start_day` changes it. One-off ranges of any length aren't offered.
 
 ---

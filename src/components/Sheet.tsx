@@ -29,7 +29,11 @@ export function Sheet({ title, onClose, children }: Props) {
   }, [onClose, titleId]);
 
   return (
-    <div className="fixed inset-0 z-10 flex items-end justify-center bg-stone-900/30 sm:items-center sm:p-4" onClick={onClose}>
+    <div
+      data-sheet // SwipePages ignores touches in here
+      className="fixed inset-0 z-10 flex items-end justify-center bg-stone-900/30 sm:items-center sm:p-4"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"

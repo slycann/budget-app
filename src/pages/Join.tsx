@@ -94,7 +94,7 @@ export default function Join({ token, userId }: { token: string; userId: string 
   const switching = current?.households && current.households.name;
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-6">
+    <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
       <p className="text-sm font-medium text-emerald-700">You're invited</p>
       <h1 className="mt-1 text-2xl font-semibold">Join {info.household_name}</h1>
       <p className="mb-6 mt-1 text-stone-500">You'll see and add to the same budget, and changes show up for everyone right away.</p>

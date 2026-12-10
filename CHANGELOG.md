@@ -13,6 +13,7 @@ Run `npm run status` for a quick summary of where things stand.
 Polish (Phase 6): install it on your phone, look back at past months, plan next month, and download spreadsheets.
 
 ### Added
+- **The app opens on a big, simple add page**: Spent / Planned, a large amount box, "What was it?", category, date and refund, and a wide **Add** button, with what's left this month above it. A ✓ line confirms what you just added; tap it to fix it. **Swipe either way** (or tap **Budget** at the bottom) for everything else: the summary, planned costs, categories, purchases and past months. Each page keeps its own scroll position.
 - Install the app on your home screen (⚙️ Settings shows how). It opens full-screen with its own icon, starts instantly, and even opens offline. When a new version is published, a **Reload** banner offers it; the app never reloads on its own. The dev site installs separately as "Budget (dev)" with a dark icon.
 - **‹ ›** beside the month to look back at earlier months: what was left over, the purchases and the categories. You can still fix an entry or a past month's budget.
 - **Next month** (› from this month): planned costs dated next month show there, and you can add more. Its budget starts as a copy of this month's; change it to set next month's budget early.
@@ -30,6 +31,7 @@ Polish (Phase 6): install it on your phone, look back at past months, plan next 
 - Periods that aren't a calendar month show their year, e.g. "Dec 15 – Jan 14, 2027".
 
 ### Fixed
+- The yellow dev-site strip no longer sits under the iPhone status bar.
 - A planned cost dated next month no longer vanishes until that month starts; it shows under next month.
 - Tapping the date in the add form, the category picker or the invite link no longer zooms the page in on iPhone.
 - Sheets and notifications stay clear of the iPhone home bar.

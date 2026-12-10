@@ -5,7 +5,7 @@ import { VersionTag } from './VersionTag';
 /** The narrow centered column the sign-in, lock and PIN screens share. */
 export function AuthLayout({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-6">
+    <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
       <h1 className="mb-1 text-2xl font-semibold">{title}</h1>
       {subtitle && <p className="mb-6 text-stone-500">{subtitle}</p>}
       <div className="flex flex-col gap-4">{children}</div>

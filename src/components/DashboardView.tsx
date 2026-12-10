@@ -3,10 +3,11 @@ import type { CategoryActions } from '../hooks/useCategories';
 import { categoryBreakdown, categoryKey, categoryText, UNCATEGORIZED } from '../lib/categories';
 import { categorize, type Suggestion } from '../lib/categorize';
 import { formatShortDate, periodLabel } from '../lib/dates';
+import { formatMoney } from '../lib/money';
 import { isSaved, type PeriodNav } from '../lib/periods';
 import { markSpentPatch, plannedGroups } from '../lib/planned';
 import { computeTotals, inPeriod } from '../lib/totals';
-import { secondaryButton } from '../lib/ui';
+import { cls, secondaryButton } from '../lib/ui';
 import type {
   AiCategorizeResult,
   BudgetPeriod,
@@ -28,6 +29,7 @@ import { QuickAdd } from './QuickAdd';
 import { RulePrompt } from './RulePrompt';
 import { PeriodSkeleton } from './Skeleton';
 import { SummaryCard } from './SummaryCard';
+import { SwipePages } from './SwipePages';
 import { VersionTag } from './VersionTag';
 
 /** What the dashboard can do with entries and the budget. The preview page has an in-memory version. */
@@ -67,9 +69,14 @@ interface Props {
   children?: ReactNode;
 }
 
+const ADD_PAGE = 0;
+const BUDGET_PAGE = 1;
+
 /**
  * The dashboard itself, with no data loading: the real Dashboard feeds it from Supabase, and the
  * dev-only /preview page feeds it made-up data kept in memory.
+ * Two pages you swipe between: Add (opens first: a big form for logging a purchase) and Budget
+ * (the summary, planned costs, categories and purchases, for any period).
  */
 export function DashboardView({
   subtitle,
@@ -97,6 +104,9 @@ export function DashboardView({
   // Entries waiting on the AI step, shown as "Sorting…".
   const [sorting, setSorting] = useState<ReadonlySet<string>>(() => new Set());
   const toldAboutAiLimit = useRef(false);
+  const [page, setPage] = useState(ADD_PAGE);
+  // The entry just added on the Add page, confirmed under the form (tap it to fix it).
+  const [lastAddedId, setLastAddedId] = useState<string | null>(null);
 
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   // If someone deletes the category being shown, go back to showing everything.
@@ -106,6 +116,9 @@ export function DashboardView({
   const period = nav.viewed;
   const kind = nav.kind;
   const totals = computeTotals(period, entries, today);
+  // The Add page always adds to today's period, whatever the Budget page is showing.
+  const currentTotals = computeTotals(current, entries, today);
+  const lastAdded = lastAddedId ? entries.find((e) => e.id === lastAddedId) : undefined;
   // Planned costs left over from earlier periods show up under the current one only.
   const { overdue, upcoming } = plannedGroups(entries, period, today, kind === 'current');
   const breakdown = categoryBreakdown(entries, period, byId);
@@ -138,6 +151,7 @@ export function DashboardView({
 
   async function addEntry(entry: NewEntry, suggestion: Suggestion | null, askAi: boolean) {
     const created = await budget.addEntry(entry);
+    setLastAddedId(created.id);
     learn(entry.note, entry.category_id, entry.category_source, suggestion);
     if (askAi) void sortWithAi(created.id);
   }
@@ -175,25 +189,76 @@ export function DashboardView({
     toast(`Saved: notes with “${keyword}” will go to ${category.name}`);
   }
 
-  return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 pt-[max(1.25rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(4rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
-      <header className="flex items-center justify-between gap-3">
-        <p className="min-w-0 text-sm font-medium text-stone-500">{subtitle}</p>
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setShowCategories(true)}
-            className="rounded-lg px-2 py-1 text-sm text-stone-600 hover:bg-stone-100"
-            aria-label="Categories and rules"
-            title="Categories and rules"
-          >
-            🏷️
-          </button>
-          {headerActions}
-        </div>
-      </header>
-      <PeriodSwitcher {...nav} current={current} onNavigate={onNavigate} />
+  // Offered on whichever page the category was picked on.
+  const rulePromptCard = rulePrompt && promptCategory && (
+    <RulePrompt
+      // A new correction replaces the old prompt, phrase and all.
+      key={`${rulePrompt.note}|${rulePrompt.categoryId}`}
+      note={rulePrompt.note}
+      category={promptCategory}
+      onSave={(keyword) => saveRule(keyword, promptCategory)}
+      onDismiss={() => setRulePrompt(null)}
+    />
+  );
+  const lastAddedCategory = lastAdded?.category_id ? byId.get(lastAdded.category_id) : undefined;
 
+  const addPage = (
+    <div className="flex flex-col gap-4 px-4 pt-1 pb-6">
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate(null);
+          setPage(BUDGET_PAGE);
+        }}
+        className="-mx-1 flex items-baseline justify-between gap-3 rounded-xl px-1 py-1 text-left hover:bg-stone-100"
+      >
+        <span className="truncate text-sm text-stone-500">{periodLabel(current.start_date, current.end_date)}</span>
+        <span className="shrink-0 text-sm text-stone-500">
+          <span className={cls('text-lg font-semibold tabular-nums', currentTotals.available < 0 ? 'text-red-600' : 'text-stone-900')}>
+            {formatMoney(currentTotals.available)}
+          </span>{' '}
+          available
+        </span>
+      </button>
+      <QuickAdd
+        // A fresh form per period, so the default date matches the new period.
+        key={current.start_date}
+        size="large"
+        today={today}
+        period={current}
+        categories={categories}
+        suggest={suggest}
+        onAdd={addEntry}
+      />
+      {lastAdded && (
+        <button
+          type="button"
+          onClick={() => setEditing(lastAdded)}
+          className="flex items-center gap-2 rounded-xl px-1 py-1 text-left text-sm text-stone-600 hover:bg-stone-100"
+        >
+          <span aria-hidden className="text-emerald-600">
+            ✓
+          </span>
+          <span className="min-w-0 flex-1 truncate">
+            {lastAdded.status === 'planned' ? 'Planned' : 'Added'}{' '}
+            <span className="font-medium text-stone-900">{formatMoney(Math.abs(lastAdded.amount_cents))}</span>
+            {lastAdded.amount_cents < 0 ? ' refund' : ''} · {lastAdded.note}
+            {sorting.has(lastAdded.id)
+              ? ' · Sorting…'
+              : lastAddedCategory
+                ? ` · ${categoryText(lastAddedCategory)}`
+                : ''}
+          </span>
+          <span className="shrink-0 text-xs text-stone-400">Edit</span>
+        </button>
+      )}
+      {page === ADD_PAGE && rulePromptCard}
+    </div>
+  );
+
+  const budgetPage = (
+    <div className="flex flex-col gap-4 px-4 pt-1 pb-6">
+      <PeriodSwitcher {...nav} current={current} onNavigate={onNavigate} />
       {!loaded && onRetry ? (
         <div className="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-600">
           <p>Couldn't load {periodLabel(period.start_date, period.end_date)}.</p>
@@ -213,28 +278,19 @@ export function DashboardView({
             }
             onSaveBudget={(cents) => budget.setBudgetAmount(period, cents)}
           />
-          {kind !== 'past' && (
+          {/* Today's purchases go in on the Add page; next month takes planned costs here. */}
+          {kind === 'future' && (
             <QuickAdd
-              // A fresh form per period, so the default date matches the period on screen.
               key={period.start_date}
               today={today}
               period={period}
               categories={categories}
               suggest={suggest}
               onAdd={addEntry}
-              plannedOnly={kind === 'future'}
+              plannedOnly
             />
           )}
-          {rulePrompt && promptCategory && (
-            <RulePrompt
-              // A new correction replaces the old prompt, phrase and all.
-              key={`${rulePrompt.note}|${rulePrompt.categoryId}`}
-              note={rulePrompt.note}
-              category={promptCategory}
-              onSave={(keyword) => saveRule(keyword, promptCategory)}
-              onDismiss={() => setRulePrompt(null)}
-            />
-          )}
+          {page === BUDGET_PAGE && rulePromptCard}
           <PlannedList
             overdue={overdue}
             upcoming={upcoming}
@@ -271,6 +327,27 @@ export function DashboardView({
         </>
       )}
       <VersionTag />
+    </div>
+  );
+
+  return (
+    <div className="mx-auto flex h-full max-w-md flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+      <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-2">
+        <p className="min-w-0 text-sm font-medium text-stone-500">{subtitle}</p>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setShowCategories(true)}
+            className="rounded-lg px-2 py-1 text-sm text-stone-600 hover:bg-stone-100"
+            aria-label="Categories and rules"
+            title="Categories and rules"
+          >
+            🏷️
+          </button>
+          {headerActions}
+        </div>
+      </header>
+      <SwipePages page={page} onChange={setPage} pages={[addPage, budgetPage]} labels={['Add', 'Budget']} />
 
       {editing && (
         <EntryEditor

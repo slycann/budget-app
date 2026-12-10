@@ -107,7 +107,7 @@ Every production release has a version number, `MAJOR.MINOR.PATCH`. Until the ap
 | Where | What it tells you |
 |---|---|
 | `npm run status` | Production version and release date, the version dev is building, what's waiting to be released, and the commits on dev that aren't in production. |
-| The app itself | Production shows `Budget v0.2.0` at the bottom of the dashboard and sign-in page. The dev site shows `v0.3.0-dev · 1a2b3c4` (the version being built plus the exact commit) in its yellow strip. |
+| The app itself | Production shows `Budget v0.3.0` at the bottom of the dashboard and sign-in page. The dev site shows `v0.4.0-dev · 1a2b3c4` (the version being built plus the exact commit) in its yellow strip. |
 | [CHANGELOG.md](CHANGELOG.md) | The top section, marked **Unreleased**, is on dev only. Dated sections went to production. |
 | [GitHub Releases](https://github.com/slycann/budget-app/releases) | One entry per production version, with its notes. |
 

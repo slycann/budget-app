@@ -8,9 +8,9 @@ Every production release of the Budget app, newest first.
 
 Run `npm run status` for a quick summary of where things stand.
 
-## 0.3.0 — Unreleased (on dev)
+## 0.3.0 — 2026-12-10
 
-Polish (Phase 6): install it on your phone, look back at past months, plan next month, and download spreadsheets.
+Polish (Phase 6): a big, simple add page, no more PIN, install it on your phone, budget periods that start on payday, past months and next month, and spreadsheet downloads.
 
 ### Added
 - **The app opens on a big, simple add page**: Spent / Planned, a large amount box, "What was it?", category, date and refund, and a wide **Add** button, with what's left this month above it. A ✓ line confirms what you just added; tap it to fix it. **Swipe either way** (or tap **Budget** at the bottom) for everything else: the summary, planned costs, categories, purchases and past months. Each page keeps its own scroll position.

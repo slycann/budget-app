@@ -26,8 +26,7 @@ describe('signInRedirect', () => {
     );
   });
 
-  it('asks for a new PIN after a "forgot PIN" link', () => {
-    expect(signInRedirect(origin, '/budget-app/', { resetPin: true })).toBe('https://slycann.github.io/budget-app/?reset-pin=1');
-    expect(signInRedirect(origin, '/', { invite: 'a b', resetPin: true })).toBe('https://slycann.github.io/?invite=a+b&reset-pin=1');
+  it('encodes the token', () => {
+    expect(signInRedirect(origin, '/', { invite: 'a b' })).toBe('https://slycann.github.io/?invite=a+b');
   });
 });

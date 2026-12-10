@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { secondaryButton } from '../lib/ui';
 import { VersionTag } from './VersionTag';
 
-/** The narrow centered column the sign-in, lock and PIN screens share. */
+/** The narrow centered column the sign-in screens use. */
 export function AuthLayout({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
@@ -29,7 +29,7 @@ export function FaceIdButton({ onClick, disabled, label = 'Use Face ID' }: { onC
   );
 }
 
-/** A small text button, for the "Forgot your PIN?" style links under a form. */
+/** A small text button, for the "Send a new code" style links under a form. */
 export function TextButton({ onClick, children, disabled }: { onClick: () => void; children: ReactNode; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} className="self-center text-sm text-emerald-700 hover:underline disabled:opacity-50">

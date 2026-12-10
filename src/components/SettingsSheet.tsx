@@ -24,7 +24,7 @@ interface Props {
   today: string;
   /** Every entry the household has, for "Download everything". */
   loadAll: () => Promise<Entry[]>;
-  /** Your sign-in (PIN and Face ID). Left out on the preview page, which has no account. */
+  /** Your sign-in (Face ID). Left out on the preview page, which has no account. */
   signIn?: ReactNode;
   /** Left out on the preview page. */
   onSignOut?: () => void;
@@ -98,8 +98,8 @@ function InstallSection() {
             </ul>
           )}
           <p className="text-xs text-stone-500">
-            The app opens full-screen, starts faster, and updates itself. The first time, sign in with your email and PIN, then
-            turn on Face ID here under Your sign-in.
+            The app opens full-screen, starts faster, and updates itself. The first time, sign in with your email and the code
+            we send you. After that it opens straight to your budget.
           </p>
         </>
       )}

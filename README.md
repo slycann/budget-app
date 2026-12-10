@@ -9,15 +9,22 @@ A shared monthly budget that updates in real time for everyone in the household.
 3. **Allow sign-in links back to the app.** Go to **Authentication → URL Configuration**:
    - Site URL: `http://localhost:5173`
    - Redirect URLs: add `http://localhost:5173/**` (add your deployed URL here later too)
-4. **Connect the app.** Copy `.env.example` to `.env.local`, then fill in the **Project URL** and **publishable key**. The dashboard's **Connect** button, or **Project Settings → API Keys**, shows both.
-5. **Run it:**
+4. **Put the sign-in code in the emails.** Go to **Authentication → Emails** (Email Templates). In both **Magic link** and **Confirm signup**, add this line above the link that's already there, then **Save**:
+
+   ```html
+   <p>Your sign-in code: <strong style="font-size:24px;letter-spacing:4px">{{ .Token }}</strong></p>
+   ```
+
+   Keep the link: older versions of the app still use it.
+5. **Connect the app.** Copy `.env.example` to `.env.local`, then fill in the **Project URL** and **publishable key**. The dashboard's **Connect** button, or **Project Settings → API Keys**, shows both.
+6. **Run it:**
 
    ```bash
    npm install
    npm run dev
    ```
 
-   Open http://localhost:5173, enter your email, tap **Email me a sign-in link**, open the link, and choose a PIN.
+   Open http://localhost:5173, enter your email, tap **Email me a sign-in code**, and type the code from the email.
 
 > Supabase's built-in email sender only sends a few sign-in emails per hour. That's fine for a household; set up custom SMTP in the Supabase dashboard if you hit the limit.
 
@@ -25,12 +32,14 @@ A shared monthly budget that updates in real time for everyone in the household.
 
 Each person has their own account, and everything they add is recorded under their name.
 
-- **First time:** enter your email and tap **Email me a sign-in link**. Opening the link confirms your email, and then you choose a 6-digit PIN.
-- **After that:** the app asks for your PIN, or Face ID, each time it opens, and again after 5 minutes in the background. Each device remembers who has used it, so you tap your name and enter your PIN. On a new device, enter your email and PIN.
-- **Face ID** (Touch ID on a Mac) is offered right after you choose a PIN, and can be turned on or off under **⚙️ Settings**. It uses a passkey, which Supabase supports in beta, so the PIN always works as a fallback.
-- **Forgot your PIN?** The sign-in and lock screens can email a link that leads straight to choosing a new PIN. You can also change it under **⚙️ Settings**.
+There's no password or PIN. **The device you've signed in on is the proof**: it stays signed in, and opening the app goes straight to the budget.
 
-PINs are 6 digits because Supabase requires passwords of at least 6 characters; behind the scenes the PIN is your account's password, so Supabase checks it and slows down repeated wrong guesses. The list of names on the sign-in screen is stored only on that device, so the sign-in page shows nothing to someone who just has the link.
+- **First time, or on a new device:** enter your email and tap **Email me a sign-in code**, then type the code from the email. The first time, that also creates your account.
+- **After that:** nothing to enter. The phone's own passcode or Face ID is the only lock, so anyone who can open your phone can open the budget.
+- **Sign out** (⚙️ Settings) signs out on that device only. The sign-in screen then lists the people who have used the device: tap your name and we email you a code.
+- **Face ID** (Touch ID on a Mac), optional, under **⚙️ Settings**: lets you sign back in on that device without waiting for an email. It uses a passkey, which Supabase supports in beta, so an emailed code always works as a fallback.
+
+The list of names on the sign-in screen is stored only on that device, so the sign-in page shows nothing to someone who just has the link. Accounts made before this change still have their old PIN as a password, which only versions up to 0.2.0 use.
 
 ## Installing it on your phone
 
@@ -41,7 +50,7 @@ The app can live on your home screen and open full-screen like any other app. **
 
 The installed app keeps a copy of itself on the phone, so it opens instantly and even opens offline (with a note that nothing saves until you're back online). When a new version is published, a **Reload** banner appears; it never reloads on its own, so nothing you're typing is lost.
 
-On iPhone, an app on the home screen has its own storage, separate from Safari. The first time you open it, sign in with your email and PIN, then turn on Face ID under ⚙️ Settings (it reuses the passkey you already have). Emailed links (first sign-in, forgotten PIN) always open in Safari: choose your PIN there, then sign in with it in the app.
+On iPhone, an app on the home screen has its own storage, separate from Safari, so it signs in on its own: type the emailed code into the app. (The link in the same email opens Safari, not the app.)
 
 The dev site installs as a separate app called "Budget (dev)" with a dark icon, so you can keep both.
 
@@ -76,8 +85,9 @@ The person who created the budget (the owner) taps **👥** on the dashboard, th
 
 - Repository variables (**Settings → Secrets and variables → Actions → Variables**): `PROD_SUPABASE_URL`, `PROD_SUPABASE_PUBLISHABLE_KEY`, `DEV_SUPABASE_URL`, `DEV_SUPABASE_PUBLISHABLE_KEY`. These are variables, not secrets, because both values are public by design.
 - Supabase redirect list (**Authentication → URL Configuration**): `https://slycann.github.io/budget-app/**`, which covers both sites.
-- Supabase passkeys, for Face ID (**Authentication → Passkeys**): turned on, with relying party ID `slycann.github.io` and origin `https://slycann.github.io`, which covers both sites. Passkeys are tied to that domain, so Face ID doesn't work on `localhost`; use the PIN there.
-- Supabase password rules (**Authentication → Providers → Email**, or **Sign In / Providers**): minimum length 6 with no required character types, so a 6-digit PIN is accepted.
+- Supabase passkeys, for Face ID (**Authentication → Passkeys**): turned on, with relying party ID `slycann.github.io` and origin `https://slycann.github.io`, which covers both sites. Passkeys are tied to that domain, so Face ID doesn't work on `localhost`; use an emailed code there.
+- Supabase email templates (**Authentication → Emails**): **Magic link** and **Confirm signup** include the sign-in code, `{{ .Token }}` (Setup step 4).
+- Supabase password rules (**Authentication → Providers → Email**, or **Sign In / Providers**): minimum length 6 with no required character types. Only versions up to 0.2.0 use passwords (as PINs).
 
 ## Automatic categories with AI
 
@@ -126,11 +136,11 @@ Every production release has a version number, `MAJOR.MINOR.PATCH`. Until the ap
 
 ```
 src/
-  lib/          pure logic (money, dates, periods, totals, CSV, categorize + keywords, PIN + lock rules) + Supabase client and row types
+  lib/          pure logic (money, dates, periods, totals, CSV, categorize + keywords, sign-in helpers) + Supabase client and row types
   hooks/        useHousehold, useBudget, useCategories (data + realtime subscriptions)
-  auth/         session, lock state and sign-in actions (PIN, Face ID, email link)
+  auth/         session and sign-in actions (emailed code, Face ID)
   components/   DashboardView, PeriodSwitcher, SummaryCard, QuickAdd, EntryList, EntryEditor, SettingsSheet, …
-  pages/        SignIn, LockScreen, SetPin, Onboarding, Join, Dashboard
+  pages/        SignIn, Onboarding, Join, Dashboard
 supabase/
   migrations/   database schema, access rules (RLS) and RPC functions
 ```

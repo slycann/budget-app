@@ -19,13 +19,14 @@ Polish (Phase 6): install it on your phone, look back at past months, plan next 
 - **Next month** (› from this month): planned costs dated next month show there, and you can add more. Its budget starts as a copy of this month's; change it to set next month's budget early.
 - **Budget periods that start on any day** (⚙️ Settings → Budget periods), for a budget that runs from payday to payday: pick the 15th and periods run Dec 15 – Jan 14, Jan 15 – Feb 14, and so on. Calendar months stay the default. Settings shows what changes before you save: the current period is cut short so none runs longer than a month. It changes it for the whole household. The 29th–31st aren't offered because some months don't have them.
 - **Download a spreadsheet** (⚙️ Settings): the month on screen, or everything, as a CSV file for Excel, Numbers or Google Sheets. On a phone it opens the share sheet, with Save to Files, AirDrop and email.
-- **⚙️ Settings**: your PIN and Face ID, installing the app, budget periods, downloads, and signing out.
+- **⚙️ Settings**: Face ID, installing the app, budget periods, downloads, and signing out.
 - A notice when you're offline, a message when the latest changes can't be loaded, and a one-time message when automatic categories reach their daily limit.
 - Grey placeholders in the shape of the dashboard while it loads, instead of "Loading…".
 
 ### Changed
+- **No more PIN or lock screen.** Once a phone or computer has signed in, the app opens straight to your budget; that device is the proof. On a new device (or after signing out), enter your email and type the code we email you. Face ID is still in ⚙️ Settings, as a way to sign back in without waiting for an email.
 - Amount fields place the decimal point for you, like a cash register: type 2367 for $23.67, or 200000 for a $2,000.00 budget. Phones show the plain number pad. Typing the point yourself still works, and a pasted amount like "$5" means five dollars.
-- PIN, Face ID and Sign out moved to ⚙️ Settings. 👥 is now just members and invites.
+- Face ID and Sign out moved to ⚙️ Settings. 👥 is now just members and invites.
 - **Mark spent** is now a ✓ button beside each planned cost, which leaves room for the note on phones.
 - New app icon: a budget ring in the app's green.
 - Periods that aren't a calendar month show their year, e.g. "Dec 15 – Jan 14, 2027".

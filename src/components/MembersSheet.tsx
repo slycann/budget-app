@@ -13,7 +13,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Who's in the budget, (for the owner) a way to invite someone new, and your own PIN and Face ID. */
+/** Who's in the budget, and (for the owner) a way to invite someone new. */
 export function MembersSheet({ household, members, userId, onClose }: Props) {
   const isOwner = members.some((m) => m.user_id === userId && m.role === 'owner');
   const owner = members.find((m) => m.role === 'owner');

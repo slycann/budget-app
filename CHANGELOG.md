@@ -8,6 +8,10 @@ Every production release of the Budget app, newest first.
 
 Run `npm run status` for a quick summary of where things stand.
 
+## 0.4.0 — Unreleased (on dev)
+
+Nothing yet.
+
 ## 0.3.0 — 2026-12-10
 
 Polish (Phase 6): a big, simple add page, no more PIN, install it on your phone, budget periods that start on payday, past months and next month, and spreadsheet downloads.

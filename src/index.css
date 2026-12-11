@@ -3,6 +3,23 @@
 /* Short screens (small phones, or a phone held sideways): the big add form tightens up to fit. */
 @custom-variant short (@media (max-height: 700px));
 
+/*
+ * How far down the app's content starts: below the status bar, and in the app installed on an
+ * iPhone's home screen, a little further. There iOS draws a frosted strip under the status bar
+ * that reaches below it and blurs whatever sits there (WebKit bug 301994, no fix from Apple yet),
+ * so the space it covers is left empty. -webkit-touch-callout is only supported on iPhone and iPad.
+ */
+:root {
+  --top-clear: env(safe-area-inset-top);
+}
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    :root {
+      --top-clear: calc(env(safe-area-inset-top) + 2.5rem);
+    }
+  }
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;

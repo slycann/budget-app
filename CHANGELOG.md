@@ -10,7 +10,8 @@ Run `npm run status` for a quick summary of where things stand.
 
 ## 0.4.0 — Unreleased (on dev)
 
-Nothing yet.
+### Fixed
+- In the app installed on an iPhone, the top of the screen (the budget name and the 🏷️ 👥 ⚙️ buttons) is no longer blurry. iOS draws a frosted strip under the status bar that reaches into the app, so the app now starts below it. Sheets stop below it too.
 
 ## 0.3.0 — 2026-12-10
 

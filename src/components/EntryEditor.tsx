@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { categoryText } from '../lib/categories';
 import type { Suggestion } from '../lib/categorize';
+import { periodLabel } from '../lib/dates';
 import { centsToInput, parseMoney } from '../lib/money';
 import type { BudgetPeriod, Category, CategorySource, Entry, EntryPatch } from '../lib/types';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from '../lib/ui';
 import { CategoryPicker } from './CategoryPicker';
+import { MoneyInput } from './MoneyInput';
 import { Sheet } from './Sheet';
 
 interface Props {
   entry: Entry;
+  /** The period on screen, for the "this moves it to another period" warnings. */
   period: BudgetPeriod;
   categories: Category[];
   suggest: (note: string) => Suggestion | null;
@@ -46,7 +49,7 @@ export function EntryEditor({ entry, period, categories, suggest, onSave, onDele
   function save() {
     const cents = parseMoney(amount);
     if (!cents) {
-      setError('Enter an amount, like 12.50');
+      setError('Enter an amount: type 1250 for $12.50');
       return;
     }
     if (!note.trim()) {
@@ -101,10 +104,10 @@ export function EntryEditor({ entry, period, categories, suggest, onSave, onDele
           <span className="text-sm font-medium text-stone-700">Amount</span>
           <div className="relative">
             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">$</span>
-            <input
-              inputMode="decimal"
+            <MoneyInput
+              placeholder="0.00"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={setAmount}
               className={`${inputClass} pl-7 tabular-nums`}
             />
           </div>
@@ -135,10 +138,14 @@ export function EntryEditor({ entry, period, categories, suggest, onSave, onDele
           <input type="date" value={date} onChange={(e) => setDate(e.target.value || entry.date)} className={inputClass} />
         </label>
         {date > period.end_date && (
-          <p className="text-sm text-amber-700">This is after the current period, so it will count toward a later month.</p>
+          <p className="text-sm text-amber-700">
+            This is after {periodLabel(period.start_date, period.end_date)}, so it will count toward a later period.
+          </p>
         )}
         {date < period.start_date && !planned && (
-          <p className="text-sm text-amber-700">This date is before the current budget period, so it won't count here.</p>
+          <p className="text-sm text-amber-700">
+            This is before {periodLabel(period.start_date, period.end_date)}, so it will count toward an earlier period.
+          </p>
         )}
 
         {error && <p className="text-sm text-red-600">{error}</p>}

@@ -9,7 +9,7 @@ A web app a household (or any group) shares to track one budget per period (usua
 | Topic | Decision |
 |---|---|
 | Frontend | React + TypeScript + Vite, Tailwind CSS, installable on phones as a PWA |
-| Backend | **Supabase**: Postgres database, PIN + Face ID (passkey) sign-in, realtime updates, and Edge Functions |
+| Backend | **Supabase**: Postgres database, emailed-code sign-in (Face ID optional), realtime updates, and Edge Functions |
 | Hosting | Vercel or Netlify for the frontend (free tier), Supabase free tier for the backend |
 | Money | Stored as **integer cents**, never floats. One currency (USD) |
 | Real-time | Supabase Realtime pushes row changes over a websocket. Each client recomputes the totals from its local list of entries |
@@ -24,6 +24,7 @@ A web app a household (or any group) shares to track one budget per period (usua
 
 - **Household**: the group sharing a budget. A user can belong to more than one, but the UI shows one at a time.
 - **Budget period**: a date range and an amount, e.g. Dec 1 – Dec 31, $2,000. Periods in a household can't overlap. A new month's period is created automatically from the previous month's amount.
+- **Period cycle**: periods run monthly from a start day, the 1st (calendar months) unless the household picks another day up to the 28th, e.g. the 15th for Dec 15 – Jan 14. There's no setting column: the start day is read from the periods, since each new one starts the day after the previous one ends.
 - **Entry**: one row per money item, in one of two states:
   - **spent**: a real purchase (amount, note, date, category, who added it)
   - **planned**: a cost you know is coming (amount, note, *expected* date). Also called a "hold".
@@ -52,7 +53,7 @@ Example: budget $2,000, spent $1,157.60, holds $230 → remaining **$842.40**, a
    │   supabase-js: login, reads/writes, realtime websocket
    ▼
  Supabase
-   ├─ Auth ............ PIN (password) + passkeys; email link to start
+   ├─ Auth ............ emailed code; the device stays signed in; passkeys optional
    ├─ Postgres ........ tables + RLS policies + a few RPC functions
    ├─ Realtime ........ broadcasts inserts/updates/deletes to household members
    └─ Edge Function ... "categorize"  ──►  Claude API (AI fallback only)
@@ -163,7 +164,8 @@ create policy "members only" on entries for all
 | `create_household(name, budget_cents)` | Creates the household, makes the caller its owner, seeds the default categories, and creates the current month's period |
 | `create_invite(household_id)` | Owner only. Returns a token for a link like `/join/<token>` |
 | `accept_invite(token)` | Checks expiry and use, then adds the caller as a member. Needed because a non-member can't insert into `household_members` under RLS |
-| `ensure_current_period(household_id)` | If no period covers "today" in the household's timezone, creates one copying the latest period's amount. Safe to call on every app open: the overlap constraint stops duplicates when two people open the app at the same moment |
+| `ensure_current_period(household_id)` | If no period covers "today" in the household's timezone, creates one copying the latest period's amount and following its cycle. Safe to call on every app open: the overlap constraint stops duplicates when two people open the app at the same moment |
+| `set_period_start_day(household_id, day)` | Any member. Changes the start day (1–28) from today: if the new cycle's period containing today started after the current one did, the current one closes the day before and that period starts; otherwise the current one ends where the new cycle's period ends. No period runs longer than a month. A period already set up after the current one is rebuilt on the new cycle, keeping its budget |
 
 **Realtime setup:** `alter publication supabase_realtime add table entries, budget_periods, categories;` then subscribe with a `household_id=eq.<id>` filter. A gotcha to check in the Supabase docs when you get there: delete events can't be filtered and arrive carrying only the row's `id`. That's fine; just remove that id from the local list if it's there.
 
@@ -254,11 +256,11 @@ Notes on the AI step:
 The bar shows spent (solid), held (shaded) and available (empty). Values below zero turn red. The letters on the right are who added each entry.
 
 Other screens:
-- **Sign in** (name + PIN or Face ID; email link the first time) → **Onboarding** (name the household, set the monthly budget) or **Join** (`/join/<token>`)
+- **Sign in** (email, then the emailed code, or Face ID; only on a new device or after signing out) → **Onboarding** (name the household, set the monthly budget) or **Join** (`/join/<token>`)
 - **Entry editor**: amount, note, date, category, spent/planned, refund toggle, delete with undo
 - **Categories**: totals per category for the period, split into spent and held
-- **History**: switch between past periods
-- **Settings**: budget amount, period dates, members and invites, categories, rules, timezone, CSV export
+- **History**: switch between past periods (‹ › beside the month on the dashboard)
+- **Settings** (⚙️): Face ID, installing the app, the day budget periods start on, CSV export, sign out. Members and invites are under 👥, categories and rules under 🏷️, and the budget amount on the summary card. The timezone isn't editable yet.
 
 ---
 
@@ -293,7 +295,7 @@ Keep `money`, `periods`, `totals` and `categorize` as pure functions with unit t
 
 Each phase ends with something usable. The "Done when" line is the check that the phase works.
 
-**Versions:** each release to production gets the next minor version (0.2.0, 0.3.0, …), however many phases it includes. Work collects on `dev` until you decide to release. Fixes between feature releases get patch versions (0.2.1). After the Phase 6 polish, 1.0.0. Phase 1 shipped as 0.1.0; Phases 2–5 and PIN / Face ID sign-in are on dev for 0.2.0. The live status is in [CHANGELOG.md](CHANGELOG.md), and README → "Versions and releases" explains how a release works.
+**Versions:** each release to production gets the next minor version (0.2.0, 0.3.0, …), however many phases it includes. Work collects on `dev` until you decide to release. Fixes between feature releases get patch versions (0.2.1). After the Phase 6 polish, 1.0.0. Phase 1 shipped as 0.1.0; Phases 2–5 and PIN / Face ID sign-in as 0.2.0. Phase 6 is on dev for 0.3.0. The live status is in [CHANGELOG.md](CHANGELOG.md), and README → "Versions and releases" explains how a release works.
 
 **Phase 0: Setup**
 - Vite + React + TS + Tailwind, git repo, Supabase project and CLI (`supabase init`), env vars for the project URL and publishable/anon key
@@ -329,9 +331,11 @@ Each phase ends with something usable. The "Done when" line is the check that th
 - `categorize` Edge Function, `ANTHROPIC_API_KEY` secret, guards, AI rule caching
 - *Done when:* a note like "bday present for Mia" shows up as Gifts within a few seconds with no manual input.
 
-**Phase 6: Polish**
-- PWA install (icons, `vite-plugin-pwa`), mobile layout pass, loading and empty states, error toasts
-- Period history, editing the budget amount, custom date ranges, CSV export
+**Phase 6: Polish** (on dev for 0.3.0)
+- PWA install (icons, `vite-plugin-pwa`), mobile layout pass, loading and empty states, error toasts — done. Updates wait for a **Reload** tap rather than reloading on their own; production's service worker ignores `/budget-app/dev/` so the two sites don't interfere.
+- Period history (‹ › through saved periods, plus next month as a stand-in until its budget is saved), editing the budget amount, CSV export — done
+- Two-page dashboard — done. It opens on **Add** (a big form: Spent/Planned, amount, note, category, date, refund, a wide Add button, and what's left above it); a swipe either way, or the buttons at the bottom, flips to **Budget** (summary, planned, categories, purchases, past and next periods). The app fills the screen exactly (`src/main.tsx`) so each page scrolls on its own.
+- Custom date ranges — done, as a monthly cycle from any day up to the 28th (⚙️ Settings → Budget periods), calendar months by default. Migration `20261206000000_period_cycle.sql`: `ensure_current_period` follows the cycle and `set_period_start_day` changes it. One-off ranges of any length aren't offered.
 
 ---
 
@@ -347,7 +351,8 @@ Each phase ends with something usable. The "Done when" line is the check that th
 | Planned date passed | Still held; shows in "Did this happen?" until resolved |
 | Planned cost with no date picked | Defaults to the last day of the current period ("sometime this month") |
 | Two people edit the same entry | Last save wins. Entries are mostly append-only, so this is rare |
-| New month starts | `ensure_current_period` creates it from the previous amount on first open |
+| New month starts | `ensure_current_period` creates it from the previous amount on first open, on the household's cycle |
+| Start day changed mid-period | The current period is cut short or closed so none runs longer than a month; entries keep their dates and land in whichever period now contains them |
 | Timezones | Entry dates are plain dates; "today" uses the household's timezone setting |
 | Floating-point errors | Integer cents everywhere; convert only for display |
 
@@ -362,6 +367,7 @@ Each phase ends with something usable. The "Done when" line is the check that th
 5. **Budgets per person:** one shared household budget. The data model allows more later, but the app shows no switcher.
 6. **Hosting and environments:** GitHub Pages, with production from `main` at `/budget-app/` and dev from `dev` at `/budget-app/dev/`. Production updates when a pull request from `dev` into `main` is merged. Dev and production share the production Supabase project for now, because the Free plan's two project slots are in use. See README → Environments and releasing.
 7. **Sign-in (changed 2026-11-30):** a 6-digit PIN per person instead of emailed links, with Face ID through passkeys. The PIN is the Supabase account password. Each device remembers who has used it, so you pick your name and enter your PIN; the app asks again each time it opens. Emailed links remain for the first sign-in and forgotten PINs. A PIN on its own, without picking a name, was ruled out: two people couldn't share a PIN, a guessed PIN would sign in as whoever owns it, and it would need custom server code to look up the owner.
+8. **Sign-in (changed 2026-12-10):** no PIN or password, and no lock screen. A device that has signed in stays signed in (its saved Supabase session is the proof), so the app opens straight to the budget; the phone's own lock is the only guard. A new device signs in with a code emailed by Supabase (typed into the app, because emailed links open in Safari rather than the installed app). Face ID stays as an optional way to sign back in after signing out. A web app can't read a hardware ID from the phone, and guessing one from the browser (fingerprinting) is unreliable and easy to fake, so that was ruled out.
 
 ## 11. Later ideas (not in v1)
 

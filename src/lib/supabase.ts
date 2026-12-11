@@ -1,15 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
-import { cameFromEmailLink, emailLinkError } from './lock';
+import { emailLinkError } from './signIn';
 
 // Read before the client starts, which consumes the sign-in token in the URL hash.
 const startHash = typeof window === 'undefined' ? '' : window.location.hash;
-/** This page load came from an emailed sign-in link, which counts as unlocking the app. */
-export const startedFromEmailLink = cameFromEmailLink(startHash);
-/** Why the emailed link failed (expired, already used), if it did. */
+/** Why the emailed link this page was opened from failed (expired, already used), if it did. */
 export const startLinkError = emailLinkError(startHash);
-/** A "forgot PIN" link: go straight to choosing a new PIN. Only honored with a fresh link sign-in. */
-export const pinResetRequested =
-  startedFromEmailLink && new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search).has('reset-pin');
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;

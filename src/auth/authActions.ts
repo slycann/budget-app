@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { signInRedirect } from '../lib/invites';
 import { rememberPerson, setFaceId } from '../lib/people';
-import { authErrorMessage, isAlreadyRegisteredError, isSamePinError } from '../lib/pin';
+import { authErrorMessage, isAlreadyRegisteredError } from '../lib/signIn';
 import { supabase } from '../lib/supabase';
 import { useSession } from './sessionContext';
 
@@ -11,81 +11,45 @@ import { useSession } from './sessionContext';
  * Every method throws an Error with a message that's ready to show.
  */
 export interface AuthActions {
-  /** Sign in (or unlock) with an email and PIN. */
-  signInWithPin: (email: string, pin: string) => Promise<void>;
-  /** Sign in (or unlock) with Face ID, Touch ID or another passkey. */
+  /** Emails a sign-in code (creating the account the first time). */
+  sendCode: (email: string, opts?: { invite?: string }) => Promise<void>;
+  /** Signs in with the emailed code. */
+  verifyCode: (email: string, code: string) => Promise<void>;
+  /** Signs in with Face ID, Touch ID or another passkey. */
   signInWithFaceId: () => Promise<void>;
-  /** Emails a sign-in link. Opening it leads to choosing a PIN (the "first time / forgot PIN" path). */
-  sendEmailLink: (email: string, opts?: { invite?: string }) => Promise<void>;
-  /** Checks the current PIN without changing anything (before changing it). */
-  checkPin: (pin: string) => Promise<void>;
-  /** Saves a new PIN for the signed-in person. */
-  savePin: (pin: string) => Promise<void>;
   /** Sets up Face ID for the signed-in person on this device. */
   turnOnFaceId: () => Promise<void>;
-  /** Signs out on this device only, back to "Who's using the budget?". */
-  switchPerson: () => Promise<void>;
 }
 
 export function useAuthActions(): AuthActions {
-  const { session, expectSignIn, unlock } = useSession();
+  const { session } = useSession();
   const userId = session?.user.id;
   const userEmail = session?.user.email ?? '';
 
   return useMemo<AuthActions>(
     () => ({
-      async signInWithPin(email, pin) {
-        const done = expectSignIn();
-        try {
-          const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: pin });
-          if (error) throw new Error(authErrorMessage(error));
-          rememberPerson({ userId: data.user.id, email: data.user.email ?? email.trim() });
-          unlock();
-        } finally {
-          done();
-        }
-      },
-
-      async signInWithFaceId() {
-        const done = expectSignIn();
-        try {
-          const { data, error } = await supabase.auth.signInWithPasskey();
-          if (error) throw new Error(authErrorMessage(error));
-          if (data.user) {
-            rememberPerson({ userId: data.user.id, email: data.user.email ?? '' });
-            setFaceId(data.user.id, true);
-          }
-          unlock();
-        } finally {
-          done();
-        }
-      },
-
-      async sendEmailLink(email, opts = {}) {
+      async sendCode(email, opts = {}) {
         const { error } = await supabase.auth.signInWithOtp({
           email: email.trim(),
-          options: {
-            emailRedirectTo: signInRedirect(window.location.origin, import.meta.env.BASE_URL, {
-              invite: opts.invite,
-              resetPin: true,
-            }),
-          },
+          // The email also has a link, for anyone who'd rather tap it (it opens in the browser).
+          options: { emailRedirectTo: signInRedirect(window.location.origin, import.meta.env.BASE_URL, { invite: opts.invite }) },
         });
         if (error) throw new Error(authErrorMessage(error));
       },
 
-      async checkPin(pin) {
-        const { error } = await supabase.auth.signInWithPassword({ email: userEmail, password: pin });
+      async verifyCode(email, code) {
+        const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: 'email' });
         if (error) throw new Error(authErrorMessage(error));
+        if (data.user) rememberPerson({ userId: data.user.id, email: data.user.email ?? email.trim() });
       },
 
-      async savePin(pin) {
-        const { error } = await supabase.auth.updateUser({ password: pin, data: { pin_set: true } });
-        if (!error) return;
-        // Choosing the PIN you already had (common after "forgot PIN") is fine.
-        if (!isSamePinError(error)) throw new Error(authErrorMessage(error));
-        const retry = await supabase.auth.updateUser({ data: { pin_set: true } });
-        if (retry.error) throw new Error(authErrorMessage(retry.error));
+      async signInWithFaceId() {
+        const { data, error } = await supabase.auth.signInWithPasskey();
+        if (error) throw new Error(authErrorMessage(error));
+        if (data.user) {
+          rememberPerson({ userId: data.user.id, email: data.user.email ?? '' });
+          setFaceId(data.user.id, true);
+        }
       },
 
       async turnOnFaceId() {
@@ -95,13 +59,8 @@ export function useAuthActions(): AuthActions {
         rememberPerson({ userId, email: userEmail });
         setFaceId(userId, true);
       },
-
-      async switchPerson() {
-        const { error } = await supabase.auth.signOut({ scope: 'local' });
-        if (error) throw new Error(authErrorMessage(error));
-      },
     }),
-    [userId, userEmail, expectSignIn, unlock],
+    [userId, userEmail],
   );
 }
 

@@ -1,19 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { DashboardView, type BudgetActions } from '../components/DashboardView';
+import { SettingsSheet } from '../components/SettingsSheet';
 import { ToastStack } from '../components/ToastStack';
 import type { CategoryActions } from '../hooks/useCategories';
 import { useToasts } from '../hooks/useToasts';
 import { categoryNameError, DEFAULT_CATEGORIES, nextCategoryColor, sortCategories } from '../lib/categories';
 import { categorize, normalizeNote } from '../lib/categorize';
-import { removeById, upsertById } from '../lib/entryList';
+import { removeById, sortEntries, upsertById } from '../lib/entryList';
+import { addDays } from '../lib/dates';
+import { startDayChangedText } from '../lib/notifications';
+import { isSaved, periodNav, planStartDay, upsertPeriod } from '../lib/periods';
 import type { BudgetPeriod, Category, CategoryRule, Entry, EntryStatus } from '../lib/types';
 
 // Dev-only page (/preview on the dev site and local server, never in production) that renders
 // the real dashboard with made-up data kept in memory, so UI changes can be tried without
 // signing in. It never talks to the database; reloading the page starts over.
 
+// Open with ?loading to see the loading placeholders instead.
 const TODAY = '2026-12-07';
-const PERIOD: BudgetPeriod = { id: 'p', household_id: 'h', start_date: '2026-12-01', end_date: '2026-12-31', amount_cents: 200_000 };
+const CURRENT_ID = 'p-dec';
+const PERIODS: BudgetPeriod[] = [
+  { id: 'p-oct', household_id: 'h', start_date: '2026-10-01', end_date: '2026-10-31', amount_cents: 180_000 },
+  { id: 'p-nov', household_id: 'h', start_date: '2026-11-01', end_date: '2026-11-30', amount_cents: 190_000 },
+  { id: CURRENT_ID, household_id: 'h', start_date: '2026-12-01', end_date: '2026-12-31', amount_cents: 200_000 },
+];
 const NAMES = new Map([
   ['a', 'Alex'],
   ['b', 'Blair'],
@@ -47,7 +58,7 @@ function entry(status: EntryStatus, amount: number, date: string, note: string, 
   };
 }
 
-const ENTRIES: Entry[] = [
+const ENTRIES: Entry[] = sortEntries([
   entry('spent', 6412, '2026-12-06', "Trader Joe's", 'b'),
   entry('spent', 575, '2026-12-06', 'Starbucks latte'),
   entry('spent', 9500, '2026-12-05', 'Dinner with the Kims', 'b', 12_000),
@@ -58,10 +69,23 @@ const ENTRIES: Entry[] = [
   entry('planned', 12_000, '2026-12-14', 'Dinner with Sam & Jo'),
   entry('planned', 11_000, '2026-12-20', 'Concert tickets', 'b'),
   entry('planned', 4_500, '2026-12-03', 'Haircut'),
-];
+  // Next month and earlier months, for the ‹ › period switcher.
+  entry('planned', 38_000, '2027-01-16', 'Ski trip', 'b'),
+  entry('spent', 91_773, '2026-11-01', 'Rent share'),
+  entry('spent', 15_480, '2026-11-26', 'Thanksgiving groceries', 'b'),
+  entry('spent', 6_200, '2026-11-14', 'Chipotle'),
+  entry('spent', 3_890, '2026-11-09', 'Shell gas'),
+  entry('spent', 91_773, '2026-10-01', 'Rent share'),
+  entry('spent', 72_500, '2026-10-18', 'Flight to Denver', 'b'),
+  entry('spent', 21_000, '2026-10-24', 'Costco run'),
+]);
 
 export default function Preview() {
-  const [period, setPeriod] = useState(PERIOD);
+  const [params] = useSearchParams();
+  const [periods, setPeriods] = useState(PERIODS);
+  const [currentId, setCurrentId] = useState(CURRENT_ID);
+  const [selected, setSelected] = useState<BudgetPeriod | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
   const [entries, setEntries] = useState(ENTRIES);
   const [categories, setCategories] = useState(CATEGORIES);
   const [rules, setRules] = useState<CategoryRule[]>([]);
@@ -108,7 +132,8 @@ export default function Preview() {
       setEntries((list) => upsertById(list, { ...current, ...patch, updated_at: now() }));
     },
     deleteEntry: async (id) => setEntries((list) => removeById(list, id)),
-    setBudgetAmount: async (amount_cents) => setPeriod((p) => ({ ...p, amount_cents })),
+    setBudgetAmount: async (period, amount_cents) =>
+      setPeriods((list) => upsertPeriod(list, { ...period, id: isSaved(period) ? period.id : nextId('p'), amount_cents })),
   };
 
   const categoryActions: CategoryActions = {
@@ -148,11 +173,44 @@ export default function Preview() {
     rememberRule: (rule) => setRules((list) => [...list.filter((r) => r.keyword !== rule.keyword), rule]),
   };
 
+  const current = periods.find((p) => p.id === currentId) ?? PERIODS[2];
+  const nav = periodNav(periods, current, selected);
+
+  // Same as set_period_start_day in the database.
+  async function setStartDay(day: number) {
+    const plan = planStartDay(current, TODAY, day);
+    if (plan.unchanged) return;
+    const later = periods.filter((p) => p.start_date > current.end_date);
+    const kept = periods.filter((p) => p.start_date <= current.end_date && p.id !== current.id);
+    const next = later.length ? [{ ...later[0], id: nextId('p'), ...plan.next }] : [];
+    const moved = plan.closed
+      ? [{ ...current, end_date: addDays(plan.current.start_date, -1) }, { ...current, id: nextId('p'), ...plan.current }]
+      : [{ ...current, ...plan.current }];
+    setPeriods([...kept, ...moved, ...next].sort((a, b) => a.start_date.localeCompare(b.start_date)));
+    setCurrentId(moved[moved.length - 1].id);
+    setSelected(null);
+    setShowSettings(false);
+    push(startDayChangedText(day));
+  }
+
   return (
     <DashboardView
-      title="December 2026"
       subtitle="Preview with made-up data (today is Dec 7). Changes stay on this page until you reload."
-      period={period}
+      headerActions={
+        <button
+          type="button"
+          onClick={() => setShowSettings(true)}
+          className="rounded-lg px-2 py-1 text-sm text-stone-600 hover:bg-stone-100"
+          aria-label="Settings"
+          title="Settings"
+        >
+          ⚙️
+        </button>
+      }
+      current={current}
+      nav={nav}
+      onNavigate={(period) => setSelected(period && period.id !== current.id ? period : null)}
+      loaded={!params.has('loading')}
       entries={entries}
       today={TODAY}
       names={NAMES}
@@ -162,6 +220,19 @@ export default function Preview() {
       categoryActions={categoryActions}
       toast={push}
     >
+      {showSettings && (
+        <SettingsSheet
+          period={nav.viewed}
+          current={current}
+          onSetStartDay={setStartDay}
+          entries={entries}
+          categories={categories}
+          names={NAMES}
+          today={TODAY}
+          loadAll={async () => entries}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
       <ToastStack toasts={toasts} onDismiss={dismiss} />
     </DashboardView>
   );

@@ -25,3 +25,20 @@ export function parseMoney(input: string): number | null {
 export function centsToInput(cents: number): string {
   return (Math.abs(cents) / 100).toFixed(2);
 }
+
+/** Longest amount the amount fields accept: 9 digits, $9,999,999.99. */
+const MAX_ENTRY_DIGITS = 9;
+const wholeDollars = new Intl.NumberFormat('en-US');
+
+/**
+ * Amount fields fill in the decimal point like a cash register: the digits typed so far are
+ * cents, so typing 2, 3, 6, 7 shows 0.02 → 0.23 → 2.36 → 23.67. Anything that isn't a digit
+ * is ignored, which lets the formatted text be fed back in as you keep typing or delete.
+ * Returns "" for no digits (or only zeros), so the placeholder shows.
+ */
+export function formatCentsEntry(typed: string): string {
+  const digits = typed.replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_ENTRY_DIGITS);
+  if (!digits) return '';
+  const cents = Number(digits);
+  return `${wholeDollars.format(Math.floor(cents / 100))}.${String(cents % 100).padStart(2, '0')}`;
+}

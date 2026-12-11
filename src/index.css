@@ -1,8 +1,17 @@
 @import "tailwindcss";
 
+/* Short screens (small phones, or a phone held sideways): the big add form tightens up to fit. */
+@custom-variant short (@media (max-height: 700px));
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The app fills the screen exactly (src/main.tsx), so the page itself never needs to bounce. */
+  html,
+  body {
+    overscroll-behavior: none;
   }
 
   body {

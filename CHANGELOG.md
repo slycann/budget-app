@@ -8,6 +8,36 @@ Every production release of the Budget app, newest first.
 
 Run `npm run status` for a quick summary of where things stand.
 
+## 0.3.0 — 2026-12-10
+
+Polish (Phase 6): a big, simple add page, no more PIN, install it on your phone, budget periods that start on payday, past months and next month, and spreadsheet downloads.
+
+### Added
+- **The app opens on a big, simple add page**: Spent / Planned, a large amount box, "What was it?", category, date and refund, and a wide **Add** button, with what's left this month above it. A ✓ line confirms what you just added; tap it to fix it. **Swipe either way** (or tap **Budget** at the bottom) for everything else: the summary, planned costs, categories, purchases and past months. Each page keeps its own scroll position.
+- Install the app on your home screen (⚙️ Settings shows how). It opens full-screen with its own icon, starts instantly, and even opens offline. When a new version is published, a **Reload** banner offers it; the app never reloads on its own. The dev site installs separately as "Budget (dev)" with a dark icon.
+- **‹ ›** beside the month to look back at earlier months: what was left over, the purchases and the categories. You can still fix an entry or a past month's budget.
+- **Next month** (› from this month): planned costs dated next month show there, and you can add more. Its budget starts as a copy of this month's; change it to set next month's budget early.
+- **Budget periods that start on any day** (⚙️ Settings → Budget periods), for a budget that runs from payday to payday: pick the 15th and periods run Dec 15 – Jan 14, Jan 15 – Feb 14, and so on. Calendar months stay the default. Settings shows what changes before you save: the current period is cut short so none runs longer than a month. It changes it for the whole household. The 29th–31st aren't offered because some months don't have them.
+- **Download a spreadsheet** (⚙️ Settings): the month on screen, or everything, as a CSV file for Excel, Numbers or Google Sheets. On a phone it opens the share sheet, with Save to Files, AirDrop and email.
+- **⚙️ Settings**: Face ID, installing the app, budget periods, downloads, and signing out.
+- A notice when you're offline, a message when the latest changes can't be loaded, and a one-time message when automatic categories reach their daily limit.
+- Grey placeholders in the shape of the dashboard while it loads, instead of "Loading…".
+
+### Changed
+- **No more PIN or lock screen.** Once a phone or computer has signed in, the app opens straight to your budget; that device is the proof. On a new device (or after signing out), enter your email and type the code we email you. Face ID is still in ⚙️ Settings, as a way to sign back in without waiting for an email.
+- Amount fields place the decimal point for you, like a cash register: type 2367 for $23.67, or 200000 for a $2,000.00 budget. Phones show the plain number pad. Typing the point yourself still works, and a pasted amount like "$5" means five dollars.
+- Face ID and Sign out moved to ⚙️ Settings. 👥 is now just members and invites.
+- **Mark spent** is now a ✓ button beside each planned cost, which leaves room for the note on phones.
+- New app icon: a budget ring in the app's green.
+- Periods that aren't a calendar month show their year, e.g. "Dec 15 – Jan 14, 2027".
+
+### Fixed
+- The yellow dev-site strip no longer sits under the iPhone status bar.
+- A planned cost dated next month no longer vanishes until that month starts; it shows under next month.
+- Tapping the date in the add form, the category picker or the invite link no longer zooms the page in on iPhone.
+- Sheets and notifications stay clear of the iPhone home bar.
+- On narrow phones, notes in the planned list and category names are no longer cut to a few letters.
+
 ## 0.2.0 — 2026-11-30
 
 Sharing (Phase 2), planned costs (Phase 3), categories (Phase 4), automatic categories with AI (Phase 5), and signing in with a PIN or Face ID.

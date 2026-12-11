@@ -40,6 +40,11 @@ export function daysBetween(a: ISODate, b: ISODate): number {
   return Math.round((toUTC(b) - toUTC(a)) / DAY_MS);
 }
 
+/** A date from its parts. monthIndex counts from 0 (January) and rolls over into other years. */
+export function dateFromParts(year: number, monthIndex: number, day: number): ISODate {
+  return fromUTC(Date.UTC(year, monthIndex, day));
+}
+
 export function monthBounds(date: ISODate): { start: ISODate; end: ISODate } {
   const [y, m] = date.split('-').map(Number);
   return {
@@ -57,6 +62,14 @@ const weekdayFmt = new Intl.DateTimeFormat('en-US', {
 });
 const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+const ORDINAL_SUFFIX: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
+const ordinalRules = new Intl.PluralRules('en-US', { type: 'ordinal' });
+
+/** 1 → '1st', 2 → '2nd', 13 → '13th', 22 → '22nd' */
+export function ordinal(n: number): string {
+  return `${n}${ORDINAL_SUFFIX[ordinalRules.select(n)]}`;
+}
+
 /** '2026-12-06' → 'Dec 6' */
 export function formatShortDate(date: ISODate): string {
   return shortFmt.format(toUTC(date));
@@ -70,9 +83,9 @@ export function formatDayHeading(date: ISODate, today: ISODate): string {
   return weekdayFmt.format(toUTC(date));
 }
 
-/** A full calendar month → 'December 2026'; anything else → 'Dec 1 – Dec 15'. */
+/** A full calendar month → 'December 2026'; anything else → 'Dec 15 – Jan 14, 2027' (the year it ends). */
 export function periodLabel(start: ISODate, end: ISODate): string {
   const month = monthBounds(start);
   if (month.start === start && month.end === end) return monthFmt.format(toUTC(start));
-  return `${formatShortDate(start)} – ${formatShortDate(end)}`;
+  return `${formatShortDate(start)} – ${formatShortDate(end)}, ${end.slice(0, 4)}`;
 }

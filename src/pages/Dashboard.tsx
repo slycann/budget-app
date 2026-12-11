@@ -1,15 +1,19 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DashboardView } from '../components/DashboardView';
 import { FullScreenMessage } from '../components/FullScreenMessage';
 import { MembersSheet } from '../components/MembersSheet';
+import { SettingsSheet } from '../components/SettingsSheet';
+import { SignInSettings } from '../components/SignInSettings';
+import { DashboardSkeleton } from '../components/Skeleton';
 import { ToastStack } from '../components/ToastStack';
 import { useBudget } from '../hooks/useBudget';
 import { useCategories } from '../hooks/useCategories';
 import { useToasts } from '../hooks/useToasts';
-import { periodLabel, todayIn } from '../lib/dates';
-import { othersAddedText } from '../lib/notifications';
+import { todayIn } from '../lib/dates';
+import { othersAddedText, startDayChangedText } from '../lib/notifications';
+import { periodNav } from '../lib/periods';
 import { supabase } from '../lib/supabase';
-import type { Household, Member } from '../lib/types';
+import type { BudgetPeriod, Household, Member } from '../lib/types';
 
 interface Props {
   household: Household;
@@ -17,56 +21,76 @@ interface Props {
   userId: string;
 }
 
+// A failing refresh (spotty connection) gets one message per this long, not one per attempt.
+const REFRESH_ERROR_EVERY_MS = 60_000;
+
 /** Loads the household's budget, entries and categories and keeps them live. DashboardView draws them. */
 export default function Dashboard({ household, members, userId }: Props) {
   const names = new Map(members.map((m) => [m.user_id, m.display_name]));
   const { toasts, push: pushToast, dismiss } = useToasts();
+  // The period being looked at, if not the current one.
+  const [selected, setSelected] = useState<BudgetPeriod | null>(null);
+  const lastRefreshError = useRef(0);
   const budget = useBudget(household.id, {
     userId,
+    view: selected,
     onOthersAdd: (entry) => pushToast(othersAddedText(names.get(entry.created_by), entry)),
+    onRefreshError: () => {
+      // Offline has its own banner.
+      if (!navigator.onLine || Date.now() - lastRefreshError.current < REFRESH_ERROR_EVERY_MS) return;
+      lastRefreshError.current = Date.now();
+      pushToast("Couldn't get the latest changes. Showing what was loaded before.", 'error');
+    },
   });
   const { categories, rules, ...categoryActions } = useCategories(household.id);
-  const [showMembers, setShowMembers] = useState(false);
+  const [sheet, setSheet] = useState<'members' | 'settings' | null>(null);
 
-  if (!budget.period) {
+  if (!budget.current) {
     return budget.error ? (
       <FullScreenMessage title="Couldn't load your budget" action={{ label: 'Try again', onClick: () => void budget.reload() }}>
         {budget.error}
       </FullScreenMessage>
     ) : (
-      <FullScreenMessage>Loading…</FullScreenMessage>
+      <DashboardSkeleton />
     );
   }
 
-  const period = budget.period;
+  const current = budget.current;
+  const nav = periodNav(budget.periods, current, selected);
+  const today = todayIn(household.timezone);
 
   return (
     <DashboardView
-      title={periodLabel(period.start_date, period.end_date)}
       subtitle={household.name}
       headerActions={
         <>
           <button
             type="button"
-            onClick={() => setShowMembers(true)}
+            onClick={() => setSheet('members')}
             className="rounded-lg px-2 py-1 text-sm text-stone-600 hover:bg-stone-100"
             aria-label={`Members (${members.length})`}
+            title="Members"
           >
             👥 {members.length}
           </button>
           <button
             type="button"
-            // This device only: your other devices stay signed in (and locked) as usual.
-            onClick={() => void supabase.auth.signOut({ scope: 'local' })}
-            className="rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+            onClick={() => setSheet('settings')}
+            className="rounded-lg px-2 py-1 text-sm text-stone-600 hover:bg-stone-100"
+            aria-label="Settings"
+            title="Settings"
           >
-            Sign out
+            ⚙️
           </button>
         </>
       }
-      period={period}
+      current={current}
+      nav={nav}
+      onNavigate={(period) => setSelected(period && period.id !== current.id ? period : null)}
+      loaded={budget.viewLoaded}
+      onRetry={budget.viewFailed ? () => void budget.reload() : undefined}
       entries={budget.entries}
-      today={todayIn(household.timezone)}
+      today={today}
       names={names}
       categories={categories}
       rules={rules}
@@ -74,8 +98,29 @@ export default function Dashboard({ household, members, userId }: Props) {
       categoryActions={categoryActions}
       toast={pushToast}
     >
-      {showMembers && (
-        <MembersSheet household={household} members={members} userId={userId} onClose={() => setShowMembers(false)} />
+      {sheet === 'members' && (
+        <MembersSheet household={household} members={members} userId={userId} onClose={() => setSheet(null)} />
+      )}
+      {sheet === 'settings' && (
+        <SettingsSheet
+          period={nav.viewed}
+          current={current}
+          onSetStartDay={async (day) => {
+            await budget.setPeriodStartDay(day);
+            setSelected(null);
+            setSheet(null);
+            pushToast(startDayChangedText(day));
+          }}
+          entries={budget.entries}
+          categories={categories}
+          names={names}
+          today={today}
+          loadAll={budget.loadAllEntries}
+          signIn={<SignInSettings />}
+          // This device only: your other devices stay signed in (and locked) as usual.
+          onSignOut={() => void supabase.auth.signOut({ scope: 'local' })}
+          onClose={() => setSheet(null)}
+        />
       )}
       <ToastStack toasts={toasts} onDismiss={dismiss} />
     </DashboardView>

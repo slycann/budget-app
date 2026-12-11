@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { FullScreenMessage } from '../components/FullScreenMessage';
+import { DashboardSkeleton } from '../components/Skeleton';
 import { useHousehold } from '../hooks/useHousehold';
 import { rememberPerson } from '../lib/people';
 import Dashboard from './Dashboard';
@@ -16,7 +17,7 @@ export default function Home({ userId, email }: { userId: string; email: string 
 
   switch (state.status) {
     case 'loading':
-      return <FullScreenMessage>Loading…</FullScreenMessage>;
+      return <DashboardSkeleton />;
     case 'error':
       return (
         <FullScreenMessage title="Couldn't load your budget" action={{ label: 'Try again', onClick: () => void reload() }}>

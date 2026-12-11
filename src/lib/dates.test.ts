@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, formatDayHeading, formatShortDate, monthBounds, periodLabel, todayIn } from './dates';
+import { addDays, dateFromParts, daysBetween, formatDayHeading, formatShortDate, monthBounds, ordinal, periodLabel, todayIn } from './dates';
 
 describe('todayIn', () => {
   // 03:00 UTC on Dec 1 is still the evening of Nov 30 in New York
@@ -55,6 +55,23 @@ describe('labels', () => {
 
   it('names a full month, or shows a range', () => {
     expect(periodLabel('2026-12-01', '2026-12-31')).toBe('December 2026');
-    expect(periodLabel('2026-12-01', '2026-12-15')).toBe('Dec 1 – Dec 15');
+    expect(periodLabel('2026-12-01', '2026-12-15')).toBe('Dec 1 – Dec 15, 2026');
+    expect(periodLabel('2026-12-15', '2027-01-14')).toBe('Dec 15 – Jan 14, 2027');
+  });
+});
+
+describe('dateFromParts', () => {
+  it('rolls months over into other years', () => {
+    expect(dateFromParts(2026, 11, 15)).toBe('2026-12-15');
+    expect(dateFromParts(2026, 12, 15)).toBe('2027-01-15');
+    expect(dateFromParts(2027, -1, 15)).toBe('2026-12-15');
+  });
+});
+
+describe('ordinal', () => {
+  it('adds st, nd, rd or th', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 28].map(ordinal)).toEqual([
+      '1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '28th',
+    ]);
   });
 });

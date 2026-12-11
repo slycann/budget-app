@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { AuthActions } from '../auth/authActions';
 import { AuthLayout, FaceIdButton, TextButton } from '../components/AuthLayout';
 import { MemberBadge } from '../components/MemberBadge';
-import { PinField } from '../components/PinField';
+import { isInstalled } from '../lib/install';
 import type { Person } from '../lib/people';
-import { PIN_LENGTH } from '../lib/pin';
+import { cleanCode, CODE_MIN_LENGTH, codeArrivedWhole } from '../lib/signIn';
 import { card, cls, inputClass, primaryButton } from '../lib/ui';
 
 interface Props {
@@ -18,30 +18,34 @@ interface Props {
   onForget: (userId: string) => void;
 }
 
-type Mode = { kind: 'people' } | { kind: 'pin'; person: Person } | { kind: 'email' } | { kind: 'sent'; email: string };
+type Mode = { kind: 'people' } | { kind: 'email' } | { kind: 'code'; email: string };
 
 /**
- * Signed out on this device. Shows the people who have used it ("Who's using the budget?"):
- * tap your name, then Face ID or your PIN. Anyone else signs in with email + PIN, or gets an
- * emailed link the first time (or after forgetting their PIN) and then chooses a PIN.
+ * Signed out on this device. There's no password: enter your email (or tap your name, if you've
+ * used this device before) and type the code we email you. After that the device stays signed in.
+ * People who set up Face ID on this device can use it instead of a code.
  */
 export default function SignIn({ people, actions, faceIdAvailable, inviteToken, linkError, onForget }: Props) {
   const [mode, setMode] = useState<Mode>(people.length ? { kind: 'people' } : { kind: 'email' });
   const [email, setEmail] = useState('');
-  const [pin, setPin] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(linkError ?? null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const codeId = useId();
 
   function go(next: Mode) {
     setMode(next);
-    setPin('');
+    setCode('');
     setError(null);
+    setNotice(null);
   }
 
   async function run(action: () => Promise<void>, onError?: () => void) {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await action();
     } catch (e) {
@@ -52,68 +56,87 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
     }
   }
 
-  const signIn = (address: string, code: string) => run(() => actions.signInWithPin(address, code), () => setPin(''));
-  const faceId = () => run(actions.signInWithFaceId);
-  const sendLink = (address: string) =>
+  const sendCode = (address: string) =>
     run(async () => {
-      await actions.sendEmailLink(address, { invite: inviteToken });
-      go({ kind: 'sent', email: address.trim() });
+      await actions.sendCode(address, { invite: inviteToken });
+      go({ kind: 'code', email: address.trim() });
     });
+  const verify = (address: string, value: string) => run(() => actions.verifyCode(address, value), () => setCode(''));
+  const faceId = () => run(actions.signInWithFaceId);
 
-  // If everyone was removed from the list, fall back to email + PIN.
+  // If everyone was removed from the list, fall back to the email box.
   const view: Mode = mode.kind === 'people' && people.length === 0 ? { kind: 'email' } : mode;
   const title = inviteToken ? "You're invited" : 'Budget';
   const subtitle = inviteToken
-    ? 'Sign in to join a shared budget. New here? Use the email link below to create your account.'
+    ? "Sign in to join a shared budget. New here? Enter your email and we'll send you a code; that creates your account."
     : 'Track a shared budget together, in real time.';
   const errorLine = error && <p className="text-sm text-red-600">{error}</p>;
 
-  if (view.kind === 'sent') {
+  if (view.kind === 'code') {
     return (
-      <AuthLayout title={title} subtitle={subtitle}>
-        <div className={`${card} p-5`}>
-          <p className="font-medium">Check your email</p>
-          <p className="mt-1 text-sm text-stone-600">
-            We sent a link to <span className="font-medium">{view.email}</span>. Open it on this device, then choose your PIN.
-          </p>
-        </div>
-        <TextButton onClick={() => go(people.length ? { kind: 'people' } : { kind: 'email' })}>Back</TextButton>
-      </AuthLayout>
-    );
-  }
-
-  if (view.kind === 'pin') {
-    const { person } = view;
-    return (
-      <AuthLayout title={title}>
-        <div className="flex items-center gap-3">
-          <MemberBadge name={person.name} />
-          <div className="min-w-0">
-            <p className="truncate font-medium">{person.name}</p>
-            <p className="truncate text-sm text-stone-500">{person.email}</p>
-          </div>
-        </div>
-        {person.faceId && faceIdAvailable && <FaceIdButton onClick={() => void faceId()} disabled={busy} />}
-        <PinField
-          label="Enter your PIN"
-          value={pin}
-          onChange={setPin}
-          onComplete={(code) => void signIn(person.email, code)}
-          autoComplete="current-password"
-          autoFocus={!(person.faceId && faceIdAvailable)}
-          disabled={busy}
-        />
-        {busy && <p className="text-center text-sm text-stone-500">Checking…</p>}
+      <AuthLayout title="Check your email">
+        <p className="text-stone-600">
+          We sent a sign-in code to <span className="font-medium text-stone-900">{view.email}</span>.
+        </p>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (code.length < CODE_MIN_LENGTH) setError('Enter the code from the email.');
+            else void verify(view.email, code);
+          }}
+        >
+          <label htmlFor={codeId} className="text-sm font-medium text-stone-700">
+            Code
+          </label>
+          <input
+            id={codeId}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="one-time-code"
+            autoFocus
+            disabled={busy}
+            value={code}
+            onChange={(e) => {
+              const next = cleanCode(e.target.value);
+              // A code filled in from Mail or pasted signs in by itself; typed digits wait for the button.
+              if (codeArrivedWhole(code, next)) void verify(view.email, next);
+              setCode(next);
+            }}
+            className={cls(inputClass, 'h-14 text-center text-2xl tracking-[0.3em] tabular-nums')}
+          />
+          <button type="submit" disabled={busy} className={primaryButton}>
+            {busy ? 'Checking…' : 'Sign in'}
+          </button>
+        </form>
         {errorLine}
-        <TextButton onClick={() => void sendLink(person.email)} disabled={busy}>
-          Forgot your PIN? Email me a link
+        {notice && <p className="text-sm text-emerald-700">{notice}</p>}
+        {isInstalled() && (
+          // Links in emails open in the browser, not in the app on the home screen.
+          <p className="text-sm text-stone-500">Type the code here. The link in the email opens your browser instead of this app.</p>
+        )}
+        <TextButton
+          onClick={() =>
+            void run(async () => {
+              await actions.sendCode(view.email, { invite: inviteToken });
+              setCode('');
+              setNotice('We sent a new code. Use the newest email.');
+            })
+          }
+          disabled={busy}
+        >
+          Didn't get it? Send a new code
         </TextButton>
-        <TextButton onClick={() => go({ kind: 'people' })}>Back</TextButton>
+        <TextButton onClick={() => go(people.length ? { kind: 'people' } : { kind: 'email' })} disabled={busy}>
+          Back
+        </TextButton>
       </AuthLayout>
     );
   }
 
   if (view.kind === 'people') {
+    const anyFaceId = faceIdAvailable && people.some((p) => p.faceId);
     return (
       <AuthLayout title={title} subtitle={inviteToken ? subtitle : "Who's using the budget?"}>
         <ul className={`${card} divide-y divide-stone-100 overflow-hidden`}>
@@ -121,8 +144,8 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
             <li key={person.userId} className="flex items-center">
               <button
                 type="button"
-                onClick={() => go({ kind: 'pin', person })}
-                disabled={editing}
+                onClick={() => void sendCode(person.email)}
+                disabled={editing || busy}
                 className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition hover:bg-stone-50 disabled:hover:bg-transparent"
               >
                 <MemberBadge name={person.name} />
@@ -144,9 +167,12 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
             </li>
           ))}
         </ul>
-        {faceIdAvailable && people.some((p) => p.faceId) && !editing && (
-          <FaceIdButton onClick={() => void faceId()} disabled={busy} />
+        {!editing && (
+          <p className="text-center text-xs text-stone-500">
+            {busy ? 'Sending a code…' : 'Tap your name and we’ll email you a sign-in code.'}
+          </p>
         )}
+        {anyFaceId && !editing && <FaceIdButton onClick={() => void faceId()} disabled={busy} />}
         {errorLine}
         <div className="flex justify-between">
           <TextButton onClick={() => go({ kind: 'email' })}>Someone else</TextButton>
@@ -161,7 +187,7 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
     );
   }
 
-  // Email + PIN, for a new device or someone not on the list.
+  // A new device, or someone not on the list.
   const emailOk = /\S+@\S+\.\S+/.test(email.trim());
   return (
     <AuthLayout title={title} subtitle={subtitle}>
@@ -170,8 +196,7 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
         onSubmit={(e) => {
           e.preventDefault();
           if (!emailOk) setError('Enter your email address.');
-          else if (pin.length !== PIN_LENGTH) setError(`Enter your ${PIN_LENGTH}-digit PIN.`);
-          else void signIn(email, pin);
+          else void sendCode(email);
         }}
       >
         <label className="flex flex-col gap-1.5">
@@ -179,35 +204,21 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
           <input
             type="email"
             required
-            autoComplete="username"
+            autoComplete="email"
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className={inputClass}
           />
         </label>
-        <PinField label="PIN" value={pin} onChange={setPin} autoComplete="current-password" disabled={busy} />
         <button type="submit" disabled={busy} className={primaryButton}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? 'Sending…' : 'Email me a sign-in code'}
         </button>
       </form>
       {/* No Face ID button here: on a device without a saved passkey, iPhones answer with a QR code
-          for another device, which can't help. Face ID is offered after choosing a PIN instead. */}
+          for another device, which can't help. Face ID can be turned on in Settings after signing in. */}
       {errorLine}
-      <div className={cls(card, 'flex flex-col gap-2 p-4')}>
-        <p className="text-sm text-stone-600">
-          <span className="font-medium text-stone-800">No PIN yet, or forgot it?</span> Enter your email above and we'll send
-          you a link. Open it on this device, then choose a PIN (and turn on Face ID if you like).
-        </p>
-        <button
-          type="button"
-          onClick={() => (emailOk ? void sendLink(email) : setError('Enter your email address first.'))}
-          disabled={busy}
-          className="self-start text-sm font-medium text-emerald-700 hover:underline disabled:opacity-50"
-        >
-          Email me a sign-in link
-        </button>
-      </div>
+      <p className="text-sm text-stone-500">No password needed. After you sign in, this device stays signed in.</p>
       {people.length > 0 && <TextButton onClick={() => go({ kind: 'people' })}>Back to the list</TextButton>}
     </AuthLayout>
   );

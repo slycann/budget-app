@@ -297,7 +297,7 @@ function CategorySelect({
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="max-w-[45%] rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm"
+      className="max-w-[45%] rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-base"
     >
       {!current && <option value={value}>(deleted)</option>}
       {options.map((c) => (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MoneyInput } from '../components/MoneyInput';
 import { browserTimeZone } from '../lib/dates';
 import { parseMoney } from '../lib/money';
 import { supabase } from '../lib/supabase';
@@ -20,7 +21,7 @@ export default function Onboarding({ email, onCreated }: Props) {
   async function create() {
     const cents = parseMoney(amount);
     if (cents === null) {
-      setError('Enter the monthly budget, like 2000');
+      setError('Enter the monthly budget: type 200000 for $2,000.00');
       return;
     }
     setBusy(true);
@@ -37,7 +38,7 @@ export default function Onboarding({ email, onCreated }: Props) {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-6">
+    <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
       <h1 className="text-2xl font-semibold">Set up your budget</h1>
       <p className="mb-6 mt-1 text-stone-500">You can change all of this later.</p>
 
@@ -74,13 +75,12 @@ export default function Onboarding({ email, onCreated }: Props) {
           <span className="text-sm font-medium text-stone-700">Monthly budget</span>
           <div className="relative">
             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-stone-400">$</span>
-            <input
+            <MoneyInput
               required
-              inputMode="decimal"
-              placeholder="2,000"
+              placeholder="2,000.00"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className={`${inputClass} pl-7`}
+              onChange={setAmount}
+              className={`${inputClass} pl-7 tabular-nums`}
             />
           </div>
         </label>

@@ -17,8 +17,8 @@ interface Props {
 }
 
 /**
- * Costs you expect to pay. Past-due ones come first and ask "did these happen?": mark one
- * spent, or tap it to move the date or delete it.
+ * Costs you expect to pay. Past-due ones come first and ask "did these happen?": tap ✓ to mark
+ * one spent, or tap the row to move the date or delete it.
  */
 export function PlannedList({ overdue, upcoming, names, categories, sorting, onMarkSpent, onSelect }: Props) {
   if (!overdue.length && !upcoming.length) return null;
@@ -61,13 +61,14 @@ function Rows({
     <ul className={cls(card, 'divide-y divide-stone-100 overflow-hidden', overdue && 'ring-amber-300')}>
       {entries.map((entry) => {
         const category = entry.category_id ? categories.get(entry.category_id) : undefined;
-        const when = overdue ? `Was planned for ${formatShortDate(entry.date)}` : formatShortDate(entry.date);
+        // The "Did these happen?" heading already says these are past due; the date is enough.
+        const when = formatShortDate(entry.date);
         return (
           <li key={entry.id} className="flex items-center">
             <button
               type="button"
               onClick={() => onSelect(entry)}
-              className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition hover:bg-stone-50"
+              className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-2 pl-4 text-left transition hover:bg-stone-50"
             >
               <MemberBadge name={names.get(entry.created_by)} />
               <span className="min-w-0 flex-1">
@@ -81,9 +82,13 @@ function Rows({
             <button
               type="button"
               onClick={() => onMarkSpent(entry)}
-              className="mr-3 shrink-0 rounded-lg border border-emerald-600 px-2.5 py-1 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50"
+              aria-label={`Mark spent: ${entry.note}`}
+              title="Mark spent"
+              className="mr-3 grid size-9 shrink-0 place-items-center rounded-full border-2 border-emerald-600 text-emerald-700 transition hover:bg-emerald-50 active:bg-emerald-100"
             >
-              Mark spent
+              <svg viewBox="0 0 20 20" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m4.5 10.5 3.5 3.5 7.5-8" />
+              </svg>
             </button>
           </li>
         );

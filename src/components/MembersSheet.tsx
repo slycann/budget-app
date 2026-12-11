@@ -5,7 +5,6 @@ import type { Household, Member } from '../lib/types';
 import { inputClass, primaryButton, secondaryButton } from '../lib/ui';
 import { MemberBadge } from './MemberBadge';
 import { Sheet } from './Sheet';
-import { SignInSettings } from './SignInSettings';
 
 interface Props {
   household: Household;
@@ -14,7 +13,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Who's in the budget, (for the owner) a way to invite someone new, and your own PIN and Face ID. */
+/** Who's in the budget, and (for the owner) a way to invite someone new. */
 export function MembersSheet({ household, members, userId, onClose }: Props) {
   const isOwner = members.some((m) => m.user_id === userId && m.role === 'owner');
   const owner = members.find((m) => m.role === 'owner');
@@ -41,8 +40,6 @@ export function MembersSheet({ household, members, userId, onClose }: Props) {
           To add someone, ask {owner?.display_name ?? 'the owner'} to send them an invite link.
         </p>
       )}
-
-      <SignInSettings />
 
       <button type="button" onClick={onClose} className={secondaryButton}>
         Done
@@ -93,7 +90,7 @@ function InviteSection({ householdId }: { householdId: string }) {
       {link ? (
         <>
           <p className="text-sm text-stone-600">Send this link to the person you want to add. It works once and expires in 7 days.</p>
-          <input readOnly value={link} onFocus={(e) => e.target.select()} className={`${inputClass} text-sm`} aria-label="Invite link" />
+          <input readOnly value={link} onFocus={(e) => e.target.select()} className={inputClass} aria-label="Invite link" />
           <div className="flex gap-2">
             <button type="button" onClick={() => void copy()} className={primaryButton}>
               {copied ? 'Copied' : 'Copy link'}

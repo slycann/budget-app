@@ -34,6 +34,26 @@ describe('plannedGroups', () => {
     expect(overdue.map((e) => e.note)).toEqual(['from last month', 'haircut']);
     expect(upcoming.map((e) => e.note)).toEqual(['today', 'concert']);
   });
+
+  it('for a past period, shows only that period’s unresolved planned costs', () => {
+    const november = { start_date: '2026-11-01', end_date: '2026-11-30' };
+    const entries = [
+      make('planned', 1000, '2026-10-15', 'october'),
+      make('planned', 1000, '2026-11-28', 'november'),
+      make('planned', 1000, '2026-12-03', 'december'),
+    ];
+    const { overdue, upcoming } = plannedGroups(entries, november, '2026-12-07', false);
+    expect(overdue.map((e) => e.note)).toEqual(['november']);
+    expect(upcoming).toEqual([]);
+  });
+
+  it('for a future period, everything in it is upcoming', () => {
+    const january = { start_date: '2027-01-01', end_date: '2027-01-31' };
+    const entries = [make('planned', 1000, '2026-12-03', 'overdue now'), make('planned', 1000, '2027-01-09', 'ski trip')];
+    const { overdue, upcoming } = plannedGroups(entries, january, '2026-12-07', false);
+    expect(overdue).toEqual([]);
+    expect(upcoming.map((e) => e.note)).toEqual(['ski trip']);
+  });
 });
 
 describe('markSpentPatch', () => {

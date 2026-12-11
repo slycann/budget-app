@@ -26,7 +26,7 @@ export default function App() {
   );
 }
 
-/** Signed out → sign in. Locked → Face ID or PIN. Open → the household (or onboarding). */
+/** Signed out → sign in. Signed in → the household (or onboarding). */
 function Gate() {
   const { session, access } = useSession();
   const [params] = useSearchParams();
@@ -37,17 +37,15 @@ function Gate() {
   const invite = params.get('invite');
   if (invite) return <Navigate to={`/join/${encodeURIComponent(invite)}`} replace />;
 
-  if (access !== 'open' || !session) return <AuthScreen access={access === 'open' ? 'signed-out' : access} />;
+  if (!session) return <AuthScreen />;
   return <Home userId={session.user.id} email={session.user.email ?? ''} />;
 }
 
-/** /join/<token>: sign in (or unlock) first if needed, then show the invite. */
+/** /join/<token>: sign in first if needed, then show the invite. */
 function JoinRoute() {
   const { token = '' } = useParams();
   const { session, access } = useSession();
   if (access === 'loading') return <FullScreenMessage>Loading…</FullScreenMessage>;
-  if (access !== 'open' || !session) {
-    return <AuthScreen access={access === 'open' ? 'signed-out' : access} inviteToken={token} />;
-  }
+  if (!session) return <AuthScreen inviteToken={token} />;
   return <Join token={token} userId={session.user.id} />;
 }

@@ -8,7 +8,9 @@ Every production release of the Budget app, newest first.
 
 Run `npm run status` for a quick summary of where things stand.
 
-## 0.4.0 — Unreleased (on dev)
+## 0.4.0 — 2026-12-30
+
+Gift and Travel labels for expenses, and a sharp header in the installed iPhone app.
 
 ### Added
 - **Gift** and **Travel** checkboxes when you add or edit a purchase or planned cost. They mark it with 🎁 or ✈️ in the lists, and you can tick both. They're only labels: the cost still counts against the budget and keeps its own category. The spreadsheet download has a column for each.

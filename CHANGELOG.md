@@ -8,7 +8,7 @@ Every production release of the Budget app, newest first.
 
 Run `npm run status` for a quick summary of where things stand.
 
-## 0.5.0 — Unreleased (on dev)
+## 0.5.0 — 2026-12-31
 
 Clear instructions for someone new, from the invite to an app on their home screen.
 
@@ -18,6 +18,7 @@ Clear instructions for someone new, from the invite to an app on their home scre
 - A new home-screen icon says why it asks you to sign in again: on an iPhone the app is separate from Safari. It reminds you to type the code instead of tapping a link in the email.
 
 ### Changed
+- Sign-in emails hold only the code, with no link to tap by mistake, and the code is in the subject line.
 - The "add to home screen" steps in ⚙️ Settings match current iPhones, where Share is inside Safari's page menu, and show only the steps for your device.
 
 ### Fixed

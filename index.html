@@ -12,6 +12,13 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Budget</title>
     <script>
+      // Opened from an iPhone or iPad home screen. src/index.css uses this to start the app below the
+      // strip iOS blurs. It's set here, before anything is drawn, so the page doesn't jump.
+      // Don't use the display-mode media query for this: iOS reports "browser" for an icon that was
+      // added before the site had a manifest.
+      if (navigator.standalone === true) document.documentElement.dataset.homeScreen = '';
+    </script>
+    <script>
       // Safety net for deploys: if this page came from a cache and its script or stylesheet
       // no longer exists, reload once to get the current version instead of showing a blank
       // page. sessionStorage stops it from reloading more than once every 30 seconds.

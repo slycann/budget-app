@@ -7,16 +7,15 @@
  * How far down the app's content starts: below the status bar, and in the app installed on an
  * iPhone's home screen, a little further. There iOS draws a frosted strip under the status bar
  * that reaches below it and blurs whatever sits there (WebKit bug 301994, no fix from Apple yet),
- * so the space it covers is left empty. -webkit-touch-callout is only supported on iPhone and iPad.
+ * so the space it covers is left empty. index.html sets data-home-screen; -webkit-touch-callout is
+ * only supported on iPhone and iPad.
  */
 :root {
   --top-clear: env(safe-area-inset-top);
 }
-@media (display-mode: standalone) {
-  @supports (-webkit-touch-callout: none) {
-    :root {
-      --top-clear: calc(env(safe-area-inset-top) + 2.5rem);
-    }
+@supports (-webkit-touch-callout: none) {
+  :root[data-home-screen] {
+    --top-clear: calc(env(safe-area-inset-top) + 2.5rem);
   }
 }
 

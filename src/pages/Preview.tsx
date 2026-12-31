@@ -9,6 +9,7 @@ import { categoryNameError, DEFAULT_CATEGORIES, nextCategoryColor, sortCategorie
 import { categorize, normalizeNote } from '../lib/categorize';
 import { removeById, sortEntries, upsertById } from '../lib/entryList';
 import { addDays } from '../lib/dates';
+import { NO_LABELS } from '../lib/labels';
 import { startDayChangedText } from '../lib/notifications';
 import { isSaved, periodNav, planStartDay, upsertPeriod } from '../lib/periods';
 import type { BudgetPeriod, Category, CategoryRule, Entry, EntryStatus } from '../lib/types';
@@ -52,6 +53,7 @@ function entry(status: EntryStatus, amount: number, date: string, note: string, 
     date,
     category_id: suggestion?.categoryId ?? null,
     category_source: suggestion?.source ?? null,
+    ...NO_LABELS,
     created_by: by,
     created_at: `${date}T12:00:${String(seq).padStart(2, '0')}Z`,
     updated_at: `${date}T12:00:00Z`,
@@ -61,8 +63,10 @@ function entry(status: EntryStatus, amount: number, date: string, note: string, 
 const ENTRIES: Entry[] = sortEntries([
   entry('spent', 6412, '2026-12-06', "Trader Joe's", 'b'),
   entry('spent', 575, '2026-12-06', 'Starbucks latte'),
+  { ...entry('spent', 3_800, '2026-12-06', 'Scarf for Mom'), is_gift: true },
   entry('spent', 9500, '2026-12-05', 'Dinner with the Kims', 'b', 12_000),
   entry('spent', 2_000, '2026-12-05', 'Venmo Alex for tickets', 'b'),
+  { ...entry('spent', 2_650, '2026-12-05', 'Souvenirs from the airport shop for everyone', 'b'), is_gift: true, is_travel: true },
   entry('spent', -2500, '2026-12-04', 'Returned shoes'),
   entry('spent', 4_210, '2026-12-03', 'Shell gas'),
   entry('spent', 91_773, '2026-12-01', 'Rent share'),
@@ -70,7 +74,7 @@ const ENTRIES: Entry[] = sortEntries([
   entry('planned', 11_000, '2026-12-20', 'Concert tickets', 'b'),
   entry('planned', 4_500, '2026-12-03', 'Haircut'),
   // Next month and earlier months, for the ‹ › period switcher.
-  entry('planned', 38_000, '2027-01-16', 'Ski trip', 'b'),
+  { ...entry('planned', 38_000, '2027-01-16', 'Ski trip', 'b'), is_travel: true },
   entry('spent', 91_773, '2026-11-01', 'Rent share'),
   entry('spent', 15_480, '2026-11-26', 'Thanksgiving groceries', 'b'),
   entry('spent', 6_200, '2026-11-14', 'Chipotle'),

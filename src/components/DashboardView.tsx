@@ -3,6 +3,7 @@ import type { CategoryActions } from '../hooks/useCategories';
 import { categoryBreakdown, categoryKey, categoryText, UNCATEGORIZED } from '../lib/categories';
 import { categorize, type Suggestion } from '../lib/categorize';
 import { formatShortDate, periodLabel } from '../lib/dates';
+import { labelsOn } from '../lib/labels';
 import { formatMoney } from '../lib/money';
 import { isSaved, type PeriodNav } from '../lib/periods';
 import { markSpentPatch, plannedGroups } from '../lib/planned';
@@ -242,7 +243,8 @@ export function DashboardView({
           <span className="min-w-0 flex-1 truncate">
             {lastAdded.status === 'planned' ? 'Planned' : 'Added'}{' '}
             <span className="font-medium text-stone-900">{formatMoney(Math.abs(lastAdded.amount_cents))}</span>
-            {lastAdded.amount_cents < 0 ? ' refund' : ''} · {lastAdded.note}
+            {lastAdded.amount_cents < 0 ? ' refund' : ''}
+            {labelsOn(lastAdded).map((l) => ` ${l.icon}`).join('')} · {lastAdded.note}
             {sorting.has(lastAdded.id)
               ? ' · Sorting…'
               : lastAddedCategory

@@ -66,6 +66,9 @@ export interface Entry {
   date: ISODate;
   category_id: string | null;
   category_source: CategorySource | null;
+  /** Labels (see labels.ts). They don't change the budget math or the category. */
+  is_gift: boolean;
+  is_travel: boolean;
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -79,8 +82,10 @@ export interface NewEntry {
   date: ISODate;
   category_id: string | null;
   category_source: CategorySource | null;
+  is_gift: boolean;
+  is_travel: boolean;
 }
 
 export type EntryPatch = Partial<
-  Pick<Entry, 'amount_cents' | 'planned_amount_cents' | 'note' | 'date' | 'status' | 'category_id' | 'category_source'>
+  Pick<Entry, 'amount_cents' | 'planned_amount_cents' | 'note' | 'date' | 'status' | 'category_id' | 'category_source' | 'is_gift' | 'is_travel'>
 >;

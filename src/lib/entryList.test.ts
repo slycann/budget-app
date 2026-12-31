@@ -12,6 +12,8 @@ const make = (id: string, date: string, created_at: string, amount_cents = 100):
   date,
   category_id: null,
   category_source: null,
+  is_gift: false,
+  is_travel: false,
   created_by: 'u',
   created_at,
   updated_at: created_at,

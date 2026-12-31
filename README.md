@@ -58,6 +58,8 @@ The dev site installs as a separate app called "Budget (dev)" with a dark icon, 
 
 The app opens on the **Add** page: tap the big amount box, type the amount (2367 for $23.67), say what it was, and tap **Add purchase**. **Swipe** left or right, or tap **Budget** at the bottom, for the summary, planned costs, categories and purchases.
 
+Tick **Gift** or **Travel** (or both) to mark a cost with 🎁 or ✈️ in the lists. They're only labels: the cost still counts against the budget and keeps its own category. The spreadsheet download has a column for each.
+
 ## Past months, next month, budget periods and spreadsheets
 
 - **‹ ›** beside the month step back through earlier months and one month ahead. A past month shows what was left over, its purchases and categories; you can still fix entries or its budget. Months nobody opened the app in are skipped.
@@ -77,7 +79,7 @@ The person who created the budget (the owner) taps **👥** on the dashboard, th
 | Dev | `dev` | https://slycann.github.io/budget-app/dev/ | production Supabase project (shared for now) |
 | Production | `main` | https://slycann.github.io/budget-app/ | production Supabase project |
 
-**Day to day:** commit to `dev` and push. The [Deploy workflow](.github/workflows/deploy.yml) publishes the dev site within a couple of minutes, with a yellow strip at the top showing the version and commit. Work can collect on dev for as long as you like; production only changes when you release (below). The dev site also has [`/preview`](https://slycann.github.io/budget-app/dev/preview): the real dashboard filled with made-up data kept in memory, so you can try changes without signing in or touching the database. Reloading it starts over.
+**Day to day:** commit to `dev` and push. The [Deploy workflow](.github/workflows/deploy.yml) publishes the dev site within a couple of minutes, with a yellow strip at the top showing the version and commit. Work can collect on dev for as long as you like; production only changes when you release (below). Because dev uses the real database, anything entered there is real. **Test in a separate test household:** in the dev app, sign out, sign in with a second address such as `you+test@gmail.com` (Gmail delivers it to your normal inbox), and create a household like "Test budget". Nobody else sees it, and its settings (budget, categories, period start day) don't touch the real budget. Sign out and back in with your normal address to return to the real one. The dev site also has [`/preview`](https://slycann.github.io/budget-app/dev/preview): the real dashboard filled with made-up data kept in memory, so you can try changes without signing in or touching the database. Reloading it starts over.
 
 **Shared database:** dev and production currently use the same Supabase project (the Free plan's two projects are both in use). The app code is tested on dev, but **database changes reach production as soon as they're applied**, so keep migrations backward-compatible: add columns or tables, don't rename or drop ones the live app uses. To test on dev without touching your real budget, sign in there with a second email address. With Gmail, `you+dev@gmail.com` works and goes to the same inbox. When you get a separate dev database, point the `DEV_SUPABASE_*` variables at it; nothing else changes.
 

@@ -21,7 +21,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {/* Exactly the screen's height: banners on top, and the page below scrolls inside its own box,
         so the dashboard's two swipeable pages can each fill what's left. */}
-    <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)]">
+    <div className="flex h-dvh flex-col pt-(--top-clear)">
       <EnvBanner />
       <UpdateBanner />
       <OfflineBanner />

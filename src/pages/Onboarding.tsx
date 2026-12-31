@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { MoneyInput } from '../components/MoneyInput';
+import { SetupProgress } from '../components/SetupProgress';
 import { browserTimeZone } from '../lib/dates';
+import { isInstalled } from '../lib/install';
 import { parseMoney } from '../lib/money';
 import { supabase } from '../lib/supabase';
 import { inputClass, primaryButton } from '../lib/ui';
@@ -39,6 +41,7 @@ export default function Onboarding({ email, onCreated }: Props) {
 
   return (
     <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
+      {!isInstalled() && <SetupProgress step={2} />}
       <h1 className="text-2xl font-semibold">Set up your budget</h1>
       <p className="mb-6 mt-1 text-stone-500">You can change all of this later.</p>
 
@@ -91,7 +94,8 @@ export default function Onboarding({ email, onCreated }: Props) {
       </form>
 
       <p className="mt-6 text-sm text-stone-500">
-        Joining someone else's budget? Open the invite link they sent you instead.
+        Joining someone else's budget? Open the invite link they sent you instead. If you already joined one, you may have used a
+        different email: you're signed in as <span className="font-medium text-stone-700">{email}</span>.
       </p>
       <button
         type="button"

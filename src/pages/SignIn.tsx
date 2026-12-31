@@ -15,7 +15,13 @@ interface Props {
   /** Set when arriving from an invite link: explains the invite and returns to it afterwards. */
   inviteToken?: string;
   linkError?: string | null;
+  /** Someone asked for a code on this device in the last hour, so start at the code box. */
+  pendingEmail?: string | null;
+  /** They went back from the code box, so don't start there next time. */
+  onCancelCode?: () => void;
   onForget: (userId: string) => void;
+  /** Opened from the home screen. The preview page sets it to show that version. */
+  installed?: boolean;
 }
 
 type Mode = { kind: 'people' } | { kind: 'email' } | { kind: 'code'; email: string };
@@ -25,8 +31,20 @@ type Mode = { kind: 'people' } | { kind: 'email' } | { kind: 'code'; email: stri
  * used this device before) and type the code we email you. After that the device stays signed in.
  * People who set up Face ID on this device can use it instead of a code.
  */
-export default function SignIn({ people, actions, faceIdAvailable, inviteToken, linkError, onForget }: Props) {
-  const [mode, setMode] = useState<Mode>(people.length ? { kind: 'people' } : { kind: 'email' });
+export default function SignIn({
+  people,
+  actions,
+  faceIdAvailable,
+  inviteToken,
+  linkError,
+  pendingEmail,
+  onCancelCode,
+  onForget,
+  installed = isInstalled(),
+}: Props) {
+  const [mode, setMode] = useState<Mode>(
+    pendingEmail ? { kind: 'code', email: pendingEmail } : people.length ? { kind: 'people' } : { kind: 'email' },
+  );
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -66,18 +84,31 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
 
   // If everyone was removed from the list, fall back to the email box.
   const view: Mode = mode.kind === 'people' && people.length === 0 ? { kind: 'email' } : mode;
-  const title = inviteToken ? "You're invited" : 'Budget';
+  // A new home-screen icon starts signed out, even right after signing in on Safari. Say why.
+  const newIcon = installed && !inviteToken && people.length === 0;
+  const step = inviteToken && !installed ? 1 : undefined;
+  const title = inviteToken ? "You're invited" : newIcon ? 'Sign in to the app' : 'Budget';
   const subtitle = inviteToken
-    ? "Sign in to join a shared budget. New here? Enter your email and we'll send you a code; that creates your account."
-    : 'Track a shared budget together, in real time.';
+    ? "Start with your email. We'll send you a code to type in here, and that creates your account."
+    : newIcon
+      ? 'The app has its own sign-in, separate from your browser. You only do this once.'
+      : 'Track a shared budget together, in real time.';
   const errorLine = error && <p className="text-sm text-red-600">{error}</p>;
 
   if (view.kind === 'code') {
     return (
-      <AuthLayout title="Check your email">
+      <AuthLayout title="Check your email" step={step}>
         <p className="text-stone-600">
-          We sent a sign-in code to <span className="font-medium text-stone-900">{view.email}</span>.
+          We sent a sign-in code to <span className="font-medium text-stone-900">{view.email}</span>. Open the email, then come
+          back here and type the code.
         </p>
+        {installed && (
+          // Links in emails open in the browser, not in the app on the home screen.
+          <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+            <span className="font-medium">Use the code, not a link.</span> If the email has a link, tapping it signs in your
+            browser instead of this app.
+          </p>
+        )}
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -112,10 +143,6 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
         </form>
         {errorLine}
         {notice && <p className="text-sm text-emerald-700">{notice}</p>}
-        {isInstalled() && (
-          // Links in emails open in the browser, not in the app on the home screen.
-          <p className="text-sm text-stone-500">Type the code here. The link in the email opens your browser instead of this app.</p>
-        )}
         <TextButton
           onClick={() =>
             void run(async () => {
@@ -128,7 +155,13 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
         >
           Didn't get it? Send a new code
         </TextButton>
-        <TextButton onClick={() => go(people.length ? { kind: 'people' } : { kind: 'email' })} disabled={busy}>
+        <TextButton
+          onClick={() => {
+            onCancelCode?.();
+            go(people.length ? { kind: 'people' } : { kind: 'email' });
+          }}
+          disabled={busy}
+        >
           Back
         </TextButton>
       </AuthLayout>
@@ -138,7 +171,7 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
   if (view.kind === 'people') {
     const anyFaceId = faceIdAvailable && people.some((p) => p.faceId);
     return (
-      <AuthLayout title={title} subtitle={inviteToken ? subtitle : "Who's using the budget?"}>
+      <AuthLayout title={title} step={step} subtitle={inviteToken ? subtitle : "Who's using the budget?"}>
         <ul className={`${card} divide-y divide-stone-100 overflow-hidden`}>
           {people.map((person) => (
             <li key={person.userId} className="flex items-center">
@@ -190,7 +223,7 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
   // A new device, or someone not on the list.
   const emailOk = /\S+@\S+\.\S+/.test(email.trim());
   return (
-    <AuthLayout title={title} subtitle={subtitle}>
+    <AuthLayout title={title} step={step} subtitle={subtitle}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -210,6 +243,7 @@ export default function SignIn({ people, actions, faceIdAvailable, inviteToken, 
             onChange={(e) => setEmail(e.target.value)}
             className={inputClass}
           />
+          {newIcon && <span className="text-sm text-stone-500">Already joined a budget? Use the same email.</span>}
         </label>
         <button type="submit" disabled={busy} className={primaryButton}>
           {busy ? 'Sending…' : 'Email me a sign-in code'}

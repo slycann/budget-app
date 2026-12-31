@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { signInRedirect } from '../lib/invites';
 import { rememberPerson, setFaceId } from '../lib/people';
+import { savePendingCode } from '../lib/pendingCode';
 import { authErrorMessage, isAlreadyRegisteredError } from '../lib/signIn';
 import { supabase } from '../lib/supabase';
 import { useSession } from './sessionContext';
@@ -35,6 +36,7 @@ export function useAuthActions(): AuthActions {
           options: { emailRedirectTo: signInRedirect(window.location.origin, import.meta.env.BASE_URL, { invite: opts.invite }) },
         });
         if (error) throw new Error(authErrorMessage(error));
+        savePendingCode(email.trim());
       },
 
       async verifyCode(email, code) {

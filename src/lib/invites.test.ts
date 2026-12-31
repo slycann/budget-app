@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inviteUrl, signInRedirect } from './invites';
+import { inviteMessage, inviteUrl, signInRedirect } from './invites';
 
 const origin = 'https://slycann.github.io';
 
@@ -28,5 +28,15 @@ describe('signInRedirect', () => {
 
   it('encodes the token', () => {
     expect(signInRedirect(origin, '/', { invite: 'a b' })).toBe('https://slycann.github.io/?invite=a+b');
+  });
+});
+
+describe('inviteMessage', () => {
+  it('explains all three steps and ends with the link on its own line', () => {
+    const url = 'https://slycann.github.io/budget-app/join/abc123';
+    const message = inviteMessage('Our budget', url);
+    expect(message).toContain('Join “Our budget”');
+    expect(message.match(/^\d\. /gm)).toEqual(['1. ', '2. ', '3. ']);
+    expect(message.split('\n').at(-1)).toBe(url);
   });
 });

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { AuthActions } from '../auth/authActions';
+import type { Device } from '../lib/install';
 import type { Person } from '../lib/people';
 import { authErrorMessage } from '../lib/signIn';
 import { cls } from '../lib/ui';
+import SaveApp from './SaveApp';
 import SignIn from './SignIn';
 
 // Dev-only page (/preview/sign-in on the dev site, never in production) that shows the sign-in
-// screen with made-up people and fake actions. Nothing here talks to Supabase.
+// and "save the app" screens with made-up people and fake actions. Nothing here talks to Supabase.
 // The code 246810 "works"; any other code shows the wrong-code message.
 
 const DEMO_CODE = '246810';
@@ -20,8 +22,18 @@ const SCREENS = {
   'new-device': 'New device',
   invite: 'Invite link',
   'link-error': 'Expired link',
+  installed: 'New app icon',
+  'save-iphone': 'Save app: iPhone',
+  'save-android': 'Save app: Android',
+  'save-computer': 'Save app: computer',
 } as const;
 type Screen = keyof typeof SCREENS;
+
+const SAVE_PAGES: Partial<Record<Screen, Device>> = {
+  'save-iphone': 'iphone',
+  'save-android': 'android',
+  'save-computer': 'computer',
+};
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 500));
 
@@ -38,6 +50,8 @@ export default function SignInPreview() {
   const [people, setPeople] = useState(PEOPLE);
   const [log, setLog] = useState('Try the buttons. The code 246810 works; others fail.');
   const [run, setRun] = useState(0); // remounts the screen after "signing in"
+
+  const savePage = SAVE_PAGES[screen];
 
   const done = (text: string) => {
     setLog(`✓ ${text}`);
@@ -85,15 +99,20 @@ export default function SignInPreview() {
           {log}
         </p>
       </nav>
-      <SignIn
-        key={`${screen}-${run}`}
-        actions={actions}
-        faceIdAvailable
-        people={screen === 'list' ? people : []}
-        inviteToken={screen === 'invite' ? 'demo' : undefined}
-        linkError={screen === 'link-error' ? 'That sign-in link has expired or was already used. Ask for a code below instead.' : null}
-        onForget={(id) => setPeople((list) => list.filter((p) => p.userId !== id))}
-      />
+      {savePage ? (
+        <SaveApp householdName="Our budget" device={savePage} onDone={() => setLog('✓ Would open the budget')} />
+      ) : (
+        <SignIn
+          key={`${screen}-${run}`}
+          actions={actions}
+          faceIdAvailable
+          people={screen === 'list' ? people : []}
+          inviteToken={screen === 'invite' ? 'demo' : undefined}
+          linkError={screen === 'link-error' ? 'That sign-in link has expired or was already used. Ask for a code below instead.' : null}
+          installed={screen === 'installed'}
+          onForget={(id) => setPeople((list) => list.filter((p) => p.userId !== id))}
+        />
+      )}
     </div>
   );
 }

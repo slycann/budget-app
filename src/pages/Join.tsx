@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { FullScreenMessage } from '../components/FullScreenMessage';
+import { SetupProgress } from '../components/SetupProgress';
+import { isInstalled, SAVE_APP } from '../lib/install';
 import { supabase } from '../lib/supabase';
 import { card, inputClass, primaryButton } from '../lib/ui';
 
@@ -67,7 +69,7 @@ export default function Join({ token, userId }: { token: string; userId: string 
       setBusy(false);
       return;
     }
-    navigate('/', { replace: true });
+    navigate('/', { replace: true, state: SAVE_APP });
   }
 
   const goHome = { label: 'Go to my budget', onClick: () => navigate('/', { replace: true }) };
@@ -95,8 +97,8 @@ export default function Join({ token, userId }: { token: string; userId: string 
 
   return (
     <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
-      <p className="text-sm font-medium text-emerald-700">You're invited</p>
-      <h1 className="mt-1 text-2xl font-semibold">Join {info.household_name}</h1>
+      {isInstalled() ? <p className="mb-1 text-sm font-medium text-emerald-700">You're invited</p> : <SetupProgress step={2} />}
+      <h1 className="text-2xl font-semibold">Join {info.household_name}</h1>
       <p className="mb-6 mt-1 text-stone-500">You'll see and add to the same budget, and changes show up for everyone right away.</p>
 
       <form

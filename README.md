@@ -9,13 +9,18 @@ A shared monthly budget that updates in real time for everyone in the household.
 3. **Allow sign-in links back to the app.** Go to **Authentication → URL Configuration**:
    - Site URL: `http://localhost:5173`
    - Redirect URLs: add `http://localhost:5173/**` (add your deployed URL here later too)
-4. **Put the sign-in code in the emails.** Go to **Authentication → Emails** (Email Templates). In both **Magic link** and **Confirm signup**, add this line above the link that's already there, then **Save**:
+4. **Put the sign-in code in the emails.** Go to **Authentication → Emails** (Email Templates). In both **Magic link or OTP** and **Confirm signup**, replace the subject and the body with these, then **Save**. (Supabase allows this once custom SMTP is set up.)
+
+   Subject: `{{ .Token }} is your Budget code`
 
    ```html
-   <p>Your sign-in code: <strong style="font-size:24px;letter-spacing:4px">{{ .Token }}</strong></p>
+   <h2>Your Budget sign-in code</h2>
+   <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+   <p>Go back to the Budget screen that asked for it, and type it there. It works once and expires soon.</p>
+   <p>If you didn't ask for this, you can ignore this email.</p>
    ```
 
-   Keep the link: older versions of the app still use it.
+   Leave out the link Supabase puts there. On an iPhone it signs in Safari, not the app on the home screen, so the app keeps asking for a code.
 5. **Connect the app.** Copy `.env.example` to `.env.local`, then fill in the **Project URL** and **publishable key**. The dashboard's **Connect** button, or **Project Settings → API Keys**, shows both.
 6. **Run it:**
 
@@ -45,12 +50,12 @@ The list of names on the sign-in screen is stored only on that device, so the si
 
 The app can live on your home screen and open full-screen like any other app. **⚙️ Settings** shows how on the device you're using:
 
-- **iPhone or iPad:** open the app in Safari, tap Share, then **Add to Home Screen**.
-- **Android:** in Chrome, tap ⋮, then **Install app**. On Chrome or Edge, Settings has an **Install the app** button instead.
+- **iPhone or iPad:** in Safari, tap the menu by the address, then **Share → Add to Home Screen**. Leave **Open as Web App** on and tap **Add**.
+- **Android:** in Chrome, tap ⋮, then **Install** or **Add to Home screen**. On Chrome or Edge, Settings has an **Install the app** button instead.
 
 The installed app keeps a copy of itself on the phone, so it opens instantly and even opens offline (with a note that nothing saves until you're back online). When a new version is published, a **Reload** banner appears; it never reloads on its own, so nothing you're typing is lost.
 
-On iPhone, an app on the home screen has its own storage, separate from Safari, so it signs in on its own: type the emailed code into the app. (The link in the same email opens Safari, not the app.)
+On iPhone, an app on the home screen has its own storage, separate from Safari, so it signs in on its own, once: use the same email and type the emailed code into the app. If the phone restarts the app while you're in Mail, it comes back to the code box.
 
 The dev site installs as a separate app called "Budget (dev)" with a dark icon, so you can keep both.
 
@@ -69,7 +74,15 @@ Tick **Gift** or **Travel** (or both) to mark a cost with 🎁 or ✈️ in the 
 
 ## Sharing a budget
 
-The person who created the budget (the owner) taps **👥** on the dashboard, then **Create invite link**, and sends that link to the other person. Each link works once and expires after 7 days. The new person signs in from the link, picks the name others will see, and joins. From then on, purchases anyone adds show up for everyone within a second or so, along with a short notification.
+The person who created the budget (the owner) taps **👥** on the dashboard, then **Create invite**, and sends the message it writes: a link plus the steps below. Each link works once and expires after 7 days.
+
+The app guides the new person through three steps, on their phone:
+
+1. **Create the account.** Open the invite link, enter an email, and type the emailed code on that page. There's no password.
+2. **Join the budget.** Pick the name others will see and tap **Join budget**.
+3. **Save it to the home screen.** The app shows the steps for that phone. On an iPhone, the new icon asks for one more sign-in, with the same email and a new code. After that it opens straight to the budget.
+
+From then on, purchases anyone adds show up for everyone within a second or so, along with a short notification.
 
 ## Environments and releasing
 
@@ -88,7 +101,7 @@ The person who created the budget (the owner) taps **👥** on the dashboard, th
 - Repository variables (**Settings → Secrets and variables → Actions → Variables**): `PROD_SUPABASE_URL`, `PROD_SUPABASE_PUBLISHABLE_KEY`, `DEV_SUPABASE_URL`, `DEV_SUPABASE_PUBLISHABLE_KEY`. These are variables, not secrets, because both values are public by design.
 - Supabase redirect list (**Authentication → URL Configuration**): `https://slycann.github.io/budget-app/**`, which covers both sites.
 - Supabase passkeys, for Face ID (**Authentication → Passkeys**): turned on, with relying party ID `slycann.github.io` and origin `https://slycann.github.io`, which covers both sites. Passkeys are tied to that domain, so Face ID doesn't work on `localhost`; use an emailed code there.
-- Supabase email templates (**Authentication → Emails**): **Magic link** and **Confirm signup** include the sign-in code, `{{ .Token }}` (Setup step 4).
+- Supabase email templates (**Authentication → Emails**): **Magic link or OTP** and **Confirm signup** should hold only the sign-in code, `{{ .Token }}`, with no link (Setup step 4).
 - Supabase password rules (**Authentication → Providers → Email**, or **Sign In / Providers**): minimum length 6 with no required character types. Only versions up to 0.2.0 use passwords (as PINs).
 
 ## Automatic categories with AI

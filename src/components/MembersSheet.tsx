@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { inviteUrl } from '../lib/invites';
+import { inviteMessage, inviteUrl } from '../lib/invites';
 import { supabase } from '../lib/supabase';
 import type { Household, Member } from '../lib/types';
 import { inputClass, primaryButton, secondaryButton } from '../lib/ui';
@@ -34,7 +34,7 @@ export function MembersSheet({ household, members, userId, onClose }: Props) {
       </ul>
 
       {isOwner ? (
-        <InviteSection householdId={household.id} />
+        <InviteSection household={household} />
       ) : (
         <p className="text-sm text-stone-500">
           To add someone, ask {owner?.display_name ?? 'the owner'} to send them an invite link.
@@ -48,37 +48,38 @@ export function MembersSheet({ household, members, userId, onClose }: Props) {
   );
 }
 
-function InviteSection({ householdId }: { householdId: string }) {
+function InviteSection({ household }: { household: Household }) {
   const [link, setLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'message' | 'link' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const canShare = typeof navigator.share === 'function';
 
   async function create() {
     setBusy(true);
     setError(null);
-    const { data, error } = await supabase.rpc('create_invite', { p_household: householdId });
+    const { data, error } = await supabase.rpc('create_invite', { p_household: household.id });
     setBusy(false);
     if (error) setError(error.message);
     else setLink(inviteUrl(window.location.origin, import.meta.env.BASE_URL, data as string));
   }
 
-  async function copy() {
-    if (!link) return;
+  const message = link && inviteMessage(household.name, link);
+
+  async function copy(what: 'message' | 'link', text: string) {
     try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+      setTimeout(() => setCopied(null), 2000);
     } catch {
-      setError('Copying failed. Select the link and copy it yourself.');
+      setError('Copying failed. Select the message and copy it yourself.');
     }
   }
 
-  async function share() {
-    if (!link) return;
+  async function share(text: string) {
     try {
-      await navigator.share({ title: 'Join our budget', url: link });
+      // Text only: with a separate url, some apps send the link and drop the steps.
+      await navigator.share({ text });
     } catch {
       // The person closed the share sheet; nothing to do.
     }
@@ -87,29 +88,43 @@ function InviteSection({ householdId }: { householdId: string }) {
   return (
     <section className="flex flex-col gap-2 border-t border-stone-100 pt-4">
       <h3 className="font-medium">Invite someone</h3>
-      {link ? (
+      {link && message ? (
         <>
-          <p className="text-sm text-stone-600">Send this link to the person you want to add. It works once and expires in 7 days.</p>
-          <input readOnly value={link} onFocus={(e) => e.target.select()} className={inputClass} aria-label="Invite link" />
+          <p className="text-sm text-stone-600">
+            Send this to the person you want to add. It walks them through setting up. The link is for one person.
+          </p>
+          <textarea
+            readOnly
+            rows={9}
+            value={message}
+            onFocus={(e) => e.target.select()}
+            className={`${inputClass} resize-none`}
+            aria-label="Invite message"
+          />
           <div className="flex gap-2">
-            <button type="button" onClick={() => void copy()} className={primaryButton}>
-              {copied ? 'Copied' : 'Copy link'}
-            </button>
             {canShare && (
-              <button type="button" onClick={() => void share()} className={secondaryButton}>
-                Share…
+              <button type="button" onClick={() => void share(message)} className={primaryButton}>
+                Send…
               </button>
             )}
-            <button type="button" onClick={() => void create()} disabled={busy} className="ml-auto text-sm text-stone-500 hover:text-stone-800">
-              New link
+            <button type="button" onClick={() => void copy('message', message)} className={canShare ? secondaryButton : primaryButton}>
+              {copied === 'message' ? 'Copied' : 'Copy message'}
+            </button>
+          </div>
+          <div className="flex gap-4 text-sm text-stone-500">
+            <button type="button" onClick={() => void copy('link', link)} className="hover:text-stone-800">
+              {copied === 'link' ? 'Copied' : 'Copy only the link'}
+            </button>
+            <button type="button" onClick={() => void create()} disabled={busy} className="hover:text-stone-800">
+              Make a new link
             </button>
           </div>
         </>
       ) : (
         <>
-          <p className="text-sm text-stone-600">Create a link that lets one person join this budget.</p>
+          <p className="text-sm text-stone-600">Get a message to send, with a link that lets one person join this budget.</p>
           <button type="button" onClick={() => void create()} disabled={busy} className={`${primaryButton} self-start`}>
-            {busy ? 'Creating…' : 'Create invite link'}
+            {busy ? 'Creating…' : 'Create invite'}
           </button>
         </>
       )}

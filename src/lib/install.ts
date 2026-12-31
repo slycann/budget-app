@@ -37,8 +37,26 @@ export function isInstalled(): boolean {
   );
 }
 
-/** A function that shows the browser's install prompt, or null when the browser doesn't offer one. */
-export function useInstallPrompt(): (() => Promise<void>) | null {
+/**
+ * Route state for "just joined or created a budget": show how to save the app before opening it.
+ * It's state rather than an address of its own, so an icon added from that screen opens the budget.
+ */
+export const SAVE_APP = { saveApp: true };
+
+export type Device = 'iphone' | 'android' | 'computer';
+
+/** Which set of "add to home screen" steps to show. iPads count as iPhones: the steps are the same. */
+export function deviceType(ua: string = navigator.userAgent, touchPoints: number = navigator.maxTouchPoints): Device {
+  // iPads say they're Macs, but no Mac has a touchscreen.
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return 'iphone';
+  return /Android/.test(ua) ? 'android' : 'computer';
+}
+
+/**
+ * A function that shows the browser's install prompt, or null when the browser doesn't offer one.
+ * It resolves to whether the person said yes.
+ */
+export function useInstallPrompt(): (() => Promise<boolean>) | null {
   const event = useSyncExternalStore(
     (fn) => {
       listeners.add(fn);
@@ -49,8 +67,10 @@ export function useInstallPrompt(): (() => Promise<void>) | null {
   if (!event) return null;
   return async () => {
     await event.prompt();
+    const { outcome } = await event.userChoice;
     // The same prompt can't be shown twice.
     deferred = null;
     notify();
+    return outcome === 'accepted';
   };
 }

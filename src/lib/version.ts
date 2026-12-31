@@ -6,3 +6,6 @@ export const appEnv: string = import.meta.env.VITE_APP_ENV ?? (import.meta.env.D
 
 export const versionLabel =
   appEnv === 'production' ? `v${__APP_VERSION__}` : `v${__APP_VERSION__}-dev · ${__APP_COMMIT__}`;
+
+/** The name under the home-screen icon (vite.config.ts puts the same one in the manifest). */
+export const appName = appEnv === 'production' ? 'Budget' : 'Budget (dev)';

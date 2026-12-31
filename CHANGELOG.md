@@ -8,6 +8,22 @@ Every production release of the Budget app, newest first.
 
 Run `npm run status` for a quick summary of where things stand.
 
+## 0.5.0 — 2026-12-31
+
+Clear instructions for someone new, from the invite to an app on their home screen.
+
+### Added
+- **👥 → Create invite** now writes a message to send, with the three setup steps and the link, instead of only a link.
+- New people see where they are, "Step 1 of 3": create the account, join the budget, save the app. The last step is a new screen with the instructions for their phone. People who create their own budget get it too.
+- A new home-screen icon says why it asks you to sign in again: on an iPhone the app is separate from Safari. It reminds you to type the code instead of tapping a link in the email.
+
+### Changed
+- Sign-in emails hold only the code, with no link to tap by mistake, and the code is in the subject line.
+- The "add to home screen" steps in ⚙️ Settings match current iPhones, where Share is inside Safari's page menu, and show only the steps for your device.
+
+### Fixed
+- If your phone restarts the app while you're in Mail getting a code, the app comes back to the code box instead of asking for your email again.
+
 ## 0.4.1 — 2026-12-31
 
 ### Fixed

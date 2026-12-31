@@ -1,11 +1,21 @@
 import type { ReactNode } from 'react';
 import { secondaryButton } from '../lib/ui';
+import { SetupProgress } from './SetupProgress';
 import { VersionTag } from './VersionTag';
 
+interface LayoutProps {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  /** Shows "Step 1 of 3" above the title, for someone setting up from an invite. */
+  step?: number;
+  children: ReactNode;
+}
+
 /** The narrow centered column the sign-in screens use. */
-export function AuthLayout({ title, subtitle, children }: { title: ReactNode; subtitle?: ReactNode; children: ReactNode }) {
+export function AuthLayout({ title, subtitle, step, children }: LayoutProps) {
   return (
     <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
+      {step !== undefined && <SetupProgress step={step} />}
       <h1 className="mb-1 text-2xl font-semibold">{title}</h1>
       {subtitle && <p className="mb-6 text-stone-500">{subtitle}</p>}
       <div className="flex flex-col gap-4">{children}</div>

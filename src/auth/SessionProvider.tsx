@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { clearPendingCode } from '../lib/pendingCode';
 import { startLinkError, supabase } from '../lib/supabase';
 import { SessionContext, type SessionState } from './sessionContext';
 
@@ -28,6 +29,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       data.subscription.unsubscribe();
     };
   }, []);
+
+  // Signed in, by code, link or Face ID: nobody is waiting for a code anymore.
+  const signedIn = session !== null;
+  useEffect(() => {
+    if (signedIn) clearPendingCode();
+  }, [signedIn]);
 
   const value = useMemo<SessionState>(
     () => ({

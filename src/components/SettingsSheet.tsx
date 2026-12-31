@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { csvFileName, entriesToCsv, type CsvNames } from '../lib/csv';
 import { formatShortDate, ordinal, periodLabel } from '../lib/dates';
-import { isInstalled, useInstallPrompt } from '../lib/install';
+import { deviceType, isInstalled, useInstallPrompt } from '../lib/install';
 import { cycleDay, LAST_START_DAY, planStartDay, type Range } from '../lib/periods';
 import { saveFile } from '../lib/saveFile';
 import { inPeriod } from '../lib/totals';
 import type { BudgetPeriod, Category, Entry } from '../lib/types';
 import { primaryButton, secondaryButton } from '../lib/ui';
+import { InstallSteps } from './InstallSteps';
 import { Sheet } from './Sheet';
 import { VersionTag } from './VersionTag';
 
@@ -86,20 +87,10 @@ function InstallSection() {
               Install the app
             </button>
           ) : (
-            <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-stone-600">
-              <li>
-                <span className="font-medium text-stone-800">iPhone or iPad:</span> open this page in Safari, tap Share{' '}
-                <span aria-hidden>(⬆︎)</span>, then <span className="font-medium text-stone-800">Add to Home Screen</span>.
-              </li>
-              <li>
-                <span className="font-medium text-stone-800">Android:</span> in Chrome, tap ⋮, then{' '}
-                <span className="font-medium text-stone-800">Install app</span> or Add to Home screen.
-              </li>
-            </ul>
+            <InstallSteps device={deviceType()} />
           )}
           <p className="text-xs text-stone-500">
-            The app opens full-screen, starts faster, and updates itself. The first time, sign in with your email and the code
-            we send you. After that it opens straight to your budget.
+            The app opens full-screen, starts faster, and goes straight to your budget.
           </p>
         </>
       )}

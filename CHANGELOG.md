@@ -8,6 +8,11 @@ Every production release of the Budget app, newest first.
 
 Run `npm run status` for a quick summary of where things stand.
 
+## 0.4.1 — 2026-12-31
+
+### Fixed
+- The top of the app installed on an iPhone is now sharp for everyone. The 0.4.0 fix never switched on for some home-screen icons, such as ones added before 0.3.0, because iOS told the app it was running in a browser tab. On the dev site, the yellow strip hid the problem.
+
 ## 0.4.0 — 2026-12-30
 
 Gift and Travel labels for expenses, and a sharp header in the installed iPhone app.

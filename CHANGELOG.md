@@ -8,6 +8,10 @@ Every production release of the Budget app, newest first.
 
 Run `npm run status` for a quick summary of where things stand.
 
+## 0.6.0 — Unreleased (on dev)
+
+Nothing yet.
+
 ## 0.5.0 — 2026-12-31
 
 Clear instructions for someone new, from the invite to an app on their home screen.

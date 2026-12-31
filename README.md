@@ -14,13 +14,17 @@ A shared monthly budget that updates in real time for everyone in the household.
    Subject: `{{ .Token }} is your Budget code`
 
    ```html
+   <meta name="format-detection" content="telephone=no">
+   <style>.code a, a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; }</style>
    <h2>Your Budget sign-in code</h2>
-   <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+   <p class="code" style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
    <p>Go back to the Budget screen that asked for it, and type it there. It works once and expires soon.</p>
    <p>If you didn't ask for this, you can ignore this email.</p>
    ```
 
    Leave out the link Supabase puts there. On an iPhone it signs in Safari, not the app on the home screen, so the app keeps asking for a code.
+
+   The first two lines are for iPhone Mail, which takes the code for a phone number and shows it as a blue link.
 5. **Connect the app.** Copy `.env.example` to `.env.local`, then fill in the **Project URL** and **publishable key**. The dashboard's **Connect** button, or **Project Settings → API Keys**, shows both.
 6. **Run it:**
 

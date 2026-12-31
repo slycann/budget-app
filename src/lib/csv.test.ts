@@ -13,6 +13,8 @@ const make = (patch: Partial<Entry>): Entry => ({
   date: '2026-12-01',
   category_id: null,
   category_source: null,
+  is_gift: false,
+  is_travel: false,
   created_by: 'a',
   created_at: `2026-12-01T00:00:${String(seq).padStart(2, '0')}Z`,
   updated_at: '2026-12-01T00:00:00Z',
@@ -46,9 +48,9 @@ describe('entriesToCsv', () => {
     );
     expect(csv.startsWith('﻿')).toBe(true);
     expect(lines(csv)).toEqual([
-      'Date,Type,Note,Category,Amount,Planned amount,Added by',
-      '2026-12-03,Spent,Shell gas,,42.10,,',
-      "2026-12-06,Spent,Trader Joe's,Groceries,64.12,,Alex",
+      'Date,Type,Note,Category,Amount,Planned amount,Added by,Gift,Travel',
+      '2026-12-03,Spent,Shell gas,,42.10,,,,',
+      "2026-12-06,Spent,Trader Joe's,Groceries,64.12,,Alex,,",
     ]);
   });
 
@@ -62,9 +64,20 @@ describe('entriesToCsv', () => {
       names,
     );
     expect(lines(csv).slice(1)).toEqual([
-      '2026-12-01,Refund,Returned shoes,,-25.00,,Alex',
-      '2026-12-01,Planned,Concert,,110.00,,Alex',
-      '2026-12-01,Spent,Dinner,,95.00,120.00,Alex',
+      '2026-12-01,Refund,Returned shoes,,-25.00,,Alex,,',
+      '2026-12-01,Planned,Concert,,110.00,,Alex,,',
+      '2026-12-01,Spent,Dinner,,95.00,120.00,Alex,,',
+    ]);
+  });
+
+  it('marks gifts and travel without changing the type or amount', () => {
+    const csv = entriesToCsv(
+      [make({ note: 'Scarf for Mom', amount_cents: 3800, is_gift: true }), make({ note: 'Hotel', is_travel: true })],
+      names,
+    );
+    expect(lines(csv).slice(1)).toEqual([
+      '2026-12-01,Spent,Scarf for Mom,,38.00,,Alex,Yes,',
+      '2026-12-01,Spent,Hotel,,10.00,,Alex,,Yes',
     ]);
   });
 
@@ -80,7 +93,7 @@ describe('entriesToCsv', () => {
   });
 
   it('is just the header when there is nothing to export', () => {
-    expect(lines(entriesToCsv([], names))).toEqual(['Date,Type,Note,Category,Amount,Planned amount,Added by']);
+    expect(lines(entriesToCsv([], names))).toEqual(['Date,Type,Note,Category,Amount,Planned amount,Added by,Gift,Travel']);
   });
 });
 

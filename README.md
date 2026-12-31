@@ -58,6 +58,8 @@ The dev site installs as a separate app called "Budget (dev)" with a dark icon, 
 
 The app opens on the **Add** page: tap the big amount box, type the amount (2367 for $23.67), say what it was, and tap **Add purchase**. **Swipe** left or right, or tap **Budget** at the bottom, for the summary, planned costs, categories and purchases.
 
+Tick **Gift** or **Travel** (or both) to mark a cost with 🎁 or ✈️ in the lists. They're only labels: the cost still counts against the budget and keeps its own category. The spreadsheet download has a column for each.
+
 ## Past months, next month, budget periods and spreadsheets
 
 - **‹ ›** beside the month step back through earlier months and one month ahead. A past month shows what was left over, its purchases and categories; you can still fix entries or its budget. Months nobody opened the app in are skipped.

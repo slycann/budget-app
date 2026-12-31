@@ -2,11 +2,13 @@ import { useRef, useState } from 'react';
 import { categoryText } from '../lib/categories';
 import type { Suggestion } from '../lib/categorize';
 import { formatShortDate, periodLabel } from '../lib/dates';
+import { NO_LABELS } from '../lib/labels';
 import { formatCentsEntry, parseMoney } from '../lib/money';
 import { defaultPlannedDate } from '../lib/planned';
 import type { BudgetPeriod, Category, EntryStatus, NewEntry } from '../lib/types';
 import { card, cls, inputClass, primaryButton } from '../lib/ui';
 import { CategoryPicker } from './CategoryPicker';
+import { LabelCheckboxes } from './Labels';
 import { MoneyInput } from './MoneyInput';
 
 interface Props {
@@ -38,6 +40,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
   const [note, setNote] = useState('');
   const [date, setDate] = useState(plannedOnly ? defaultPlannedDate(period, today) : today);
   const [refund, setRefund] = useState(false);
+  const [labels, setLabels] = useState(NO_LABELS);
   // undefined = use the automatic suggestion; null = "No category"; otherwise a category id.
   const [pickedId, setPicked] = useState<string | null | undefined>(undefined);
   const [picking, setPicking] = useState(false);
@@ -81,6 +84,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
           date,
           category_id: categoryId,
           category_source: picked !== undefined ? (picked ? 'manual' : null) : (suggestion?.source ?? null),
+          ...labels,
         },
         suggestion,
         picked === undefined && !suggestion,
@@ -89,6 +93,7 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
       setNote('');
       setDate(planned ? defaultPlannedDate(period, today) : today);
       setRefund(false);
+      setLabels(NO_LABELS);
       setPicked(undefined);
       // Compact (a computer, usually): ready for the next one. Large (a phone): put the keyboard
       // away so the confirmation shows.
@@ -241,17 +246,21 @@ export function QuickAdd({ today, period, categories, suggest, onAdd, plannedOnl
             className="rounded-lg border border-stone-200 px-2 py-1 text-base"
           />
         </label>
-        {!planned && (
-          <label className="ml-auto flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={refund}
-              onChange={(e) => setRefund(e.target.checked)}
-              className={cls('accent-emerald-600', large ? 'size-5' : 'size-4')}
-            />
-            Refund
-          </label>
-        )}
+        {/* Labels on the left; Refund, which changes the budget math, apart from them. */}
+        <div className={cls('flex items-center gap-x-4', large ? 'w-full' : 'ml-auto')}>
+          <LabelCheckboxes value={labels} onChange={setLabels} large={large} />
+          {!planned && (
+            <label className="ml-auto flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={refund}
+                onChange={(e) => setRefund(e.target.checked)}
+                className={cls('accent-emerald-600', large ? 'size-5' : 'size-4')}
+              />
+              Refund
+            </label>
+          )}
+        </div>
       </div>
 
       {date > period.end_date && (

@@ -32,6 +32,8 @@ const entry = (status: EntryStatus, amount_cents: number, category_id: string | 
   date,
   category_id,
   category_source: null,
+  is_gift: false,
+  is_travel: false,
   created_by: 'u',
   created_at: '2026-12-05T00:00:00Z',
   updated_at: '2026-12-05T00:00:00Z',

@@ -1,5 +1,6 @@
 // Spreadsheet export: entries as CSV that Excel, Numbers and Google Sheets open directly.
 
+import { LABELS } from './labels';
 import type { Category, Entry, ISODate } from './types';
 
 export interface CsvNames {
@@ -8,7 +9,7 @@ export interface CsvNames {
   people: ReadonlyMap<string, string>;
 }
 
-const HEADER = ['Date', 'Type', 'Note', 'Category', 'Amount', 'Planned amount', 'Added by'];
+const HEADER = ['Date', 'Type', 'Note', 'Category', 'Amount', 'Planned amount', 'Added by', ...LABELS.map((l) => l.name)];
 
 /** 6412 → "64.12", -2500 → "-25.00". Plain numbers, so spreadsheets can add them up. */
 export function centsToDecimal(cents: number): string {
@@ -41,6 +42,7 @@ export function entriesToCsv(entries: Entry[], { categories, people }: CsvNames)
         cell(centsToDecimal(e.amount_cents), false),
         cell(e.planned_amount_cents === null ? '' : centsToDecimal(e.planned_amount_cents), false),
         cell(people.get(e.created_by) ?? '', true),
+        ...LABELS.map((l) => (e[l.key] ? 'Yes' : '')),
       ].join(',');
     });
   // The byte-order mark tells Excel the file is UTF-8, so emoji and accents come through.

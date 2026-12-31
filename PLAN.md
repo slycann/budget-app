@@ -126,6 +126,8 @@ create table entries (
   date                 date not null,   -- purchase date, or expected date if planned
   category_id          uuid references categories on delete set null,
   category_source      text check (category_source in ('manual','rule','keyword','ai')),
+  is_gift              boolean not null default false,  -- labels; no effect on totals or category
+  is_travel            boolean not null default false,
   created_by           uuid not null references auth.users,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
@@ -257,7 +259,7 @@ The bar shows spent (solid), held (shaded) and available (empty). Values below z
 
 Other screens:
 - **Sign in** (email, then the emailed code, or Face ID; only on a new device or after signing out) → **Onboarding** (name the household, set the monthly budget) or **Join** (`/join/<token>`)
-- **Entry editor**: amount, note, date, category, spent/planned, refund toggle, delete with undo
+- **Entry editor**: amount, note, date, category, spent/planned, refund toggle, Gift and Travel labels, delete with undo
 - **Categories**: totals per category for the period, split into spent and held
 - **History**: switch between past periods (‹ › beside the month on the dashboard)
 - **Settings** (⚙️): Face ID, installing the app, the day budget periods start on, CSV export, sign out. Members and invites are under 👥, categories and rules under 🏷️, and the budget amount on the summary card. The timezone isn't editable yet.
@@ -345,6 +347,7 @@ Each phase ends with something usable. The "Done when" line is the check that th
 |---|---|
 | Overspending | Totals go negative and turn red; nothing blocks entry |
 | Refunds / returns | Negative amount through a "Refund" toggle, which adds back to the budget |
+| Gift and Travel checkboxes | Labels only (🎁 ✈️): the entry still counts against the budget and keeps its own category. Separate from the Gifts and Travel categories |
 | Back-dated purchase | Counts in whichever period contains its date |
 | Purchase dated outside every period | Saved, but flagged "not in any budget period" |
 | Planned cost dated next month | Counts toward next month's holds and shows when you view that month |

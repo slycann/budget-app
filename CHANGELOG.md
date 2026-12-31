@@ -10,6 +10,9 @@ Run `npm run status` for a quick summary of where things stand.
 
 ## 0.4.0 — Unreleased (on dev)
 
+### Added
+- **Gift** and **Travel** checkboxes when you add or edit a purchase or planned cost. They mark it with 🎁 or ✈️ in the lists, and you can tick both. They're only labels: the cost still counts against the budget and keeps its own category. The spreadsheet download has a column for each.
+
 ### Fixed
 - In the app installed on an iPhone, the top of the screen (the budget name and the 🏷️ 👥 ⚙️ buttons) is no longer blurry. iOS draws a frosted strip under the status bar that reaches into the app, so the app now starts below it. Sheets stop below it too.
 

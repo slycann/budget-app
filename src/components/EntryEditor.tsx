@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { categoryText } from '../lib/categories';
 import type { Suggestion } from '../lib/categorize';
 import { periodLabel } from '../lib/dates';
+import type { Labels } from '../lib/labels';
 import { centsToInput, parseMoney } from '../lib/money';
 import type { BudgetPeriod, Category, CategorySource, Entry, EntryPatch } from '../lib/types';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from '../lib/ui';
 import { CategoryPicker } from './CategoryPicker';
+import { LabelCheckboxes } from './Labels';
 import { MoneyInput } from './MoneyInput';
 import { Sheet } from './Sheet';
 
@@ -25,6 +27,7 @@ export function EntryEditor({ entry, period, categories, suggest, onSave, onDele
   const planned = entry.status === 'planned';
   const [amount, setAmount] = useState(centsToInput(entry.amount_cents));
   const [refund, setRefund] = useState(entry.amount_cents < 0);
+  const [labels, setLabels] = useState<Labels>({ is_gift: entry.is_gift, is_travel: entry.is_travel });
   const [note, setNote] = useState(entry.note);
   const [date, setDate] = useState(entry.date);
   const [categoryId, setCategoryId] = useState(entry.category_id);
@@ -56,7 +59,7 @@ export function EntryEditor({ entry, period, categories, suggest, onSave, onDele
       setError('Add a short note');
       return;
     }
-    const patch: EntryPatch = { amount_cents: refund ? -cents : cents, note: note.trim(), date };
+    const patch: EntryPatch = { amount_cents: refund ? -cents : cents, note: note.trim(), date, ...labels };
     if (categoryId !== entry.category_id || source !== entry.category_source) {
       patch.category_id = categoryId;
       patch.category_source = source;
@@ -118,6 +121,9 @@ export function EntryEditor({ entry, period, categories, suggest, onSave, onDele
             This is a refund (adds money back)
           </label>
         )}
+        <div className="flex items-center gap-x-5 text-sm text-stone-700">
+          <LabelCheckboxes value={labels} onChange={setLabels} />
+        </div>
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-stone-700">Note</span>
           <input maxLength={200} value={note} onChange={(e) => changeNote(e.target.value)} className={inputClass} />

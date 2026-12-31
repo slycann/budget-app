@@ -3,6 +3,7 @@ import { formatDayHeading } from '../lib/dates';
 import { formatMoney } from '../lib/money';
 import type { Category, Entry } from '../lib/types';
 import { card, cls } from '../lib/ui';
+import { LabelMarks } from './Labels';
 import { MemberBadge } from './MemberBadge';
 
 interface Props {
@@ -51,7 +52,10 @@ export function EntryList({ entries, names, categories, today, onSelect, emptyTe
                   >
                     <MemberBadge name={names.get(entry.created_by)} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate">{entry.note}</span>
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate">{entry.note}</span>
+                        <LabelMarks labels={entry} />
+                      </span>
                       {details.length > 0 && <span className="block truncate text-xs text-stone-500">{details.join(' · ')}</span>}
                     </span>
                     <span className={cls('font-medium tabular-nums', entry.amount_cents < 0 && 'text-emerald-700')}>

@@ -16,6 +16,8 @@ const make = (status: EntryStatus, amount_cents: number, date: string, note = 'x
   date,
   category_id: null,
   category_source: null,
+  is_gift: false,
+  is_travel: false,
   created_by: 'u',
   created_at: `2026-12-01T00:00:${String(seq).padStart(2, '0')}Z`,
   updated_at: '2026-12-01T00:00:00Z',

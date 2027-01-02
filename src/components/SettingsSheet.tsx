@@ -27,13 +27,15 @@ interface Props {
   loadAll: () => Promise<Entry[]>;
   /** Your sign-in (Face ID). Left out on the preview page, which has no account. */
   signIn?: ReactNode;
+  /** Phone notifications for this device. */
+  notifications?: ReactNode;
   /** Left out on the preview page. */
   onSignOut?: () => void;
   onClose: () => void;
 }
 
 /**
- * Settings: your sign-in, installing the app, when the household's budget periods start,
+ * Settings: your sign-in, notifications, installing the app, when the household's budget periods start,
  * spreadsheet downloads, signing out.
  */
 export function SettingsSheet({
@@ -46,12 +48,14 @@ export function SettingsSheet({
   today,
   loadAll,
   signIn,
+  notifications,
   onSignOut,
   onClose,
 }: Props) {
   return (
     <Sheet title="Settings" onClose={onClose}>
       {signIn}
+      {notifications}
       <InstallSection />
       <PeriodSection current={current} today={today} onSetStartDay={onSetStartDay} />
       <DownloadSection period={period} entries={entries} categories={categories} names={names} today={today} loadAll={loadAll} />

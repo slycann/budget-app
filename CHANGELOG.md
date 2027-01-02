@@ -10,7 +10,8 @@ Run `npm run status` for a quick summary of where things stand.
 
 ## 0.6.0 — Unreleased (on dev)
 
-Nothing yet.
+### Added
+- **Phone notifications** when someone else adds a purchase or planned cost, even with the app closed. Each person turns them on for their own device in **⚙️ Settings → Notifications**, which also has a button to send a test. On an iPhone they work from the home-screen icon, not in Safari.
 
 ## 0.5.0 — 2026-12-31
 

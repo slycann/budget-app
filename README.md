@@ -86,7 +86,7 @@ The app guides the new person through three steps, on their phone:
 2. **Join the budget.** Pick the name others will see and tap **Join budget**.
 3. **Save it to the home screen.** The app shows the steps for that phone. On an iPhone, the new icon asks for one more sign-in, with the same email and a new code. After that it opens straight to the budget.
 
-From then on, purchases anyone adds show up for everyone within a second or so, along with a short notification.
+From then on, purchases anyone adds show up for everyone within a second or so, along with a short message in the app. To hear about them with the app closed, turn on [phone notifications](#phone-notifications).
 
 ## Environments and releasing
 
@@ -116,6 +116,14 @@ When a note matches none of the household's rules and none of the built-in keywo
 - **Limit:** at most 100 AI calls per budget per day (UTC), counted by `claim_ai_call()` in [the Phase 5 migration](supabase/migrations/20261130200000_ai_categorize.sql). Each call costs a tiny fraction of a cent, and every answer becomes a rule, so calls get rarer over time.
 - **Deploying changes:** the function lives in `supabase/functions/categorize`. Redeploy it with `supabase functions deploy categorize` (keep JWT verification on). It runs as the signed-in person, so row-level security applies to everything it reads and writes.
 - **Privacy:** notes the app doesn't recognize are sent to Anthropic's API. Mention this to the people you share the budget with; the Rules tab under 🏷️ says so too.
+
+## Phone notifications
+
+**⚙️ Settings → Notifications → Turn on** sends this device a notification when someone else adds a purchase or planned cost, even with the app closed: "Ellen added $12.50", with the note underneath. It's per device, and you never get one for what you add yourself. Signing out turns it off. On an iPhone (iOS 16.4 or later) it only works from the home-screen icon.
+
+- **How it works:** a new entry puts a row in `push_queue` and the database calls the [`notify` Edge Function](supabase/functions/notify/index.ts), which sends what's waiting through Apple's, Google's or Mozilla's push service. [`public/push-sw.js`](public/push-sw.js) shows it. If sending fails, the entry is still saved.
+- **Setup:** run [the migration](supabase/migrations/20270101000000_push_notifications.sql) and deploy the function with `supabase functions deploy notify --no-verify-jwt` (the database calls it without a sign-in). It creates its own keys the first time someone opens Settings. They stay in `push_config`, which only the function can read; replacing them means everyone has to turn notifications on again.
+- **Privacy:** the text is encrypted for the receiving device, so the push services can't read it. It does show on the lock screen, depending on the phone's settings.
 
 ## Versions and releases
 

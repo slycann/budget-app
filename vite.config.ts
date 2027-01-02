@@ -65,7 +65,9 @@ export default defineConfig(({ command }) => {
           ],
         },
         workbox: {
-          globIgnores: ['404.html'],
+          // Notifications: shows them, and opens the app when one is tapped.
+          importScripts: ['push-sw.js'],
+          globIgnores: ['404.html', 'push-sw.js'],
           // Production lives at /budget-app/ and the dev site at /budget-app/dev/, inside production's
           // scope. Without this, production's copy could answer for dev pages before the dev site's own
           // service worker is installed.

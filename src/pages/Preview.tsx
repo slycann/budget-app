@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { DashboardView, type BudgetActions } from '../components/DashboardView';
+import { NotificationSection } from '../components/NotificationSettings';
 import { SettingsSheet } from '../components/SettingsSheet';
 import { ToastStack } from '../components/ToastStack';
 import type { CategoryActions } from '../hooks/useCategories';
@@ -234,10 +235,26 @@ export default function Preview() {
           names={NAMES}
           today={TODAY}
           loadAll={async () => entries}
+          notifications={<PreviewNotifications />}
           onClose={() => setShowSettings(false)}
         />
       )}
       <ToastStack toasts={toasts} onDismiss={dismiss} />
     </DashboardView>
+  );
+}
+
+/** Looks like the real setting, but never asks the browser for anything. */
+function PreviewNotifications() {
+  const [on, setOn] = useState(false);
+  return (
+    <NotificationSection
+      push={{
+        status: on ? 'on' : 'off',
+        turnOn: async () => setOn(true),
+        turnOff: async () => setOn(false),
+        sendTest: async () => {},
+      }}
+    />
   );
 }
